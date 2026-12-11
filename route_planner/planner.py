@@ -52,20 +52,28 @@ def plan_route(
     time_limit_minutes: int,
     budget_cents: int,
     preferred_categories: Iterable[str] = (),
+    locked_place_id: str | None = None,
 ) -> Itinerary | None:
     """Return a three- or four-stop walk, or None if none fits the limits.
 
     Time includes walking from the start and visits through the last stop.
     Distances are estimates, and the walk ends at the last stop.
+
+    If supplied, locked_place_id must identify one of the candidate places.
+    The route must include that place, but its position can change. An
+    unknown ID raises ValueError, while an infeasible locked route returns None.
     """
     if time_limit_minutes < 0 or budget_cents < 0:
         raise ValueError("Time and budget limits must be nonnegative.")
 
     places_by_id = sorted(places, key=lambda place: place.id)
-    if len({place.id for place in places_by_id}) != len(places_by_id):
+    place_ids = {place.id for place in places_by_id}
+    if len(place_ids) != len(places_by_id):
         raise ValueError("Place IDs must be unique.")
     if any(place.visit_minutes < 0 or place.cost_cents < 0 for place in places_by_id):
         raise ValueError("Place costs and visit times must be nonnegative.")
+    if locked_place_id is not None and locked_place_id not in place_ids:
+        raise ValueError(f"Unknown locked place ID: {locked_place_id!r}.")
 
     preferences = set(preferred_categories)
     coordinates = {start, *(place.coordinates for place in places_by_id)}
@@ -79,6 +87,11 @@ def plan_route(
 
     for stop_count in (3, 4):
         for group in combinations(places_by_id, stop_count):
+            if locked_place_id is not None and all(
+                place.id != locked_place_id for place in group
+            ):
+                continue
+
             cost_cents = sum(place.cost_cents for place in group)
             visit_minutes = sum(place.visit_minutes for place in group)
             if cost_cents > budget_cents or visit_minutes > time_limit_minutes:
