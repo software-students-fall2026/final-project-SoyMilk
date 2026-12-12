@@ -11,7 +11,7 @@ from itsdangerous import BadData, URLSafeTimedSerializer
 from pymongo import MongoClient
 from pymongo.errors import PyMongoError
 
-from web_app.planner_client import PlannerUnavailable, request_itinerary
+from web_app.planner_client import WASHINGTON_SQUARE, PlannerUnavailable, request_itinerary
 from web_app.storage import get_itinerary, get_places, replace_places, save_itinerary
 
 SAMPLE_PLACES = Path(__file__).with_name("sample_places.json")
@@ -60,6 +60,17 @@ def create_app(config=None, database=None):
     @app.get("/health")
     def health():
         return {"status": "ok"}
+
+    @app.get("/api/places")
+    def list_places():
+        places = get_places(database)
+        if not places:
+            return {"error": "The place catalog has not been imported."}, 503
+        return {
+            "start": WASHINGTON_SQUARE,
+            "places": places,
+            "categories": sorted({place["category"] for place in places}),
+        }
 
     @app.errorhandler(413)
     def payload_too_large(_error):

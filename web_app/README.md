@@ -21,6 +21,18 @@ python -m coverage run --source=web_app --omit='*/tests/*' -m unittest discover 
 python -m coverage report --fail-under=80
 ~~~
 
+## List places for the planner form
+
+Once the web backend is running, call `GET /api/places` to populate the map, interests, and required-stop picker. This endpoint reads MongoDB and can run while the route-planning service is offline.
+
+| Field | Contents |
+| --- | --- |
+| `start` | Washington Square Park coordinates as `[latitude, longitude]` |
+| `places` | Catalog entries in import order, each with `id`, `name`, `category`, `coordinates`, `cost_cents`, and `visit_minutes` |
+| `categories` | Sorted, unique category values that can be sent as `preferred_categories` |
+
+Place IDs are the same ones returned in generated itineraries. The endpoint returns `503` with an `error` message if the catalog has not been imported or MongoDB is unavailable.
+
 ## Generate a route
 
 Start the route planner in one terminal and the web backend in another.
