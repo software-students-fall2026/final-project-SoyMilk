@@ -1,0 +1,42 @@
+[
+  {
+    "id": "arch",
+    "name": "Washington Square Arch",
+    "category": "park",
+    "coordinates": [40.73123, -73.99709],
+    "cost_cents": 0,
+    "visit_minutes": 8
+  },
+  {
+    "id": "bookstore",
+    "name": "Sample Bookstore",
+    "category": "books",
+    "coordinates": [40.73075, -73.99902],
+    "cost_cents": 200,
+    "visit_minutes": 15
+  },
+  {
+    "id": "cafe",
+    "name": "Sample Café",
+    "category": "coffee",
+    "coordinates": [40.73019, -73.99821],
+    "cost_cents": 750,
+    "visit_minutes": 20
+  },
+  {
+    "id": "fountain",
+    "name": "Washington Square Fountain",
+    "category": "park",
+    "coordinates": [40.73083, -73.99734],
+    "cost_cents": 0,
+    "visit_minutes": 8
+  },
+  {
+    "id": "garden",
+    "name": "Sample Garden",
+    "category": "outdoors",
+    "coordinates": [40.73001, -73.99760],
+    "cost_cents": 0,
+    "visit_minutes": 12
+  }
+]
