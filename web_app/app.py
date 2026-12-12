@@ -3,17 +3,20 @@
 import json
 import os
 from pathlib import Path
+from uuid import uuid4
 
 import click
-from flask import Flask, request
+from flask import Flask, abort, render_template, request, url_for
+from itsdangerous import BadData, URLSafeTimedSerializer
 from pymongo import MongoClient
 from pymongo.errors import PyMongoError
 
 from web_app.planner_client import PlannerUnavailable, request_itinerary
-from web_app.storage import get_places, replace_places
+from web_app.storage import get_itinerary, get_places, replace_places, save_itinerary
 
 SAMPLE_PLACES = Path(__file__).with_name("sample_places.json")
 PLAN_FIELDS = {"time_limit_minutes", "budget_cents", "preferred_categories"}
+SAVE_TOKEN_MAX_AGE = 60 * 60
 
 
 def read_plan_options(data):
@@ -43,9 +46,13 @@ def create_app(config=None, database=None):
         MONGO_DB=os.environ.get("MONGO_DB", "soymilk"),
         PLANNER_URL=os.environ.get("PLANNER_URL", "http://127.0.0.1:5001"),
         MAX_CONTENT_LENGTH=64 * 1024,
+        SECRET_KEY=os.environ.get("SECRET_KEY"),
     )
     if config is not None:
         app.config.update(config)
+    if not app.config["SECRET_KEY"]:
+        raise RuntimeError("Set SECRET_KEY before starting the web backend.")
+    signer = URLSafeTimedSerializer(app.config["SECRET_KEY"], salt="itinerary-save")
     if database is None:
         client = MongoClient(app.config["MONGO_URI"], timeoutMS=3000)
         database = client[app.config["MONGO_DB"]]
@@ -78,7 +85,40 @@ def create_app(config=None, database=None):
             return {"error": "The route planner is unavailable."}, 502
         if itinerary is None:
             return {"error": "No route fits the time and budget limits."}, 422
+        draft = {"id": str(uuid4()), "itinerary": itinerary}
+        return {"itinerary": itinerary, "save_token": signer.dumps(draft)}
+
+    @app.post("/api/itineraries")
+    def save_generated_itinerary():
+        data = request.get_json(silent=True)
+        if (
+            not isinstance(data, dict)
+            or data.keys() != {"save_token"}
+            or not isinstance(data["save_token"], str)
+        ):
+            return {"error": "Send the save_token returned by route generation."}, 400
+        try:
+            draft = signer.loads(data["save_token"], max_age=SAVE_TOKEN_MAX_AGE)
+        except BadData:
+            return {"error": "The save token is invalid or expired."}, 400
+
+        created = save_itinerary(database, draft["id"], draft["itinerary"])
+        share_path = url_for("shared_itinerary", share_id=draft["id"])
+        return {"share_path": share_path}, 201 if created else 200, {"Location": share_path}
+
+    @app.get("/api/itineraries/<uuid:share_id>")
+    def shared_itinerary_data(share_id):
+        itinerary = get_itinerary(database, str(share_id))
+        if itinerary is None:
+            return {"error": "Itinerary not found."}, 404
         return {"itinerary": itinerary}
+
+    @app.get("/itineraries/<uuid:share_id>")
+    def shared_itinerary(share_id):
+        itinerary = get_itinerary(database, str(share_id))
+        if itinerary is None:
+            abort(404)
+        return render_template("itinerary.html", itinerary=itinerary)
 
     @app.cli.command("import-places")
     @click.argument("source", type=click.File("r", encoding="utf-8"), default=str(SAMPLE_PLACES))

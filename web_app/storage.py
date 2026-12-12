@@ -62,3 +62,16 @@ def replace_places(database, records):
 def get_places(database):
     catalog = database.place_catalogs.find_one({"_id": CATALOG_ID})
     return catalog["places"] if catalog else []
+
+
+def save_itinerary(database, share_id, itinerary):
+    """Keep the original snapshot even when the request is retried."""
+    result = database.itineraries.update_one(
+        {"_id": share_id}, {"$setOnInsert": {"itinerary": itinerary}}, upsert=True
+    )
+    return result.upserted_id is not None
+
+
+def get_itinerary(database, share_id):
+    saved = database.itineraries.find_one({"_id": share_id}, {"itinerary": 1})
+    return saved["itinerary"] if saved else None
