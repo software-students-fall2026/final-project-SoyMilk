@@ -1,0 +1,90 @@
+import unittest
+
+from route_planner.app import app
+
+
+class RouteApiTests(unittest.TestCase):
+    def setUp(self):
+        self.client = app.test_client()
+        start = [40.7308, -73.9973]
+        self.payload = {
+            "start": start,
+            "time_limit_minutes": 30,
+            "budget_cents": 500,
+            "places": [
+                {
+                    "id": name,
+                    "category": category,
+                    "coordinates": start,
+                    "visit_minutes": 10,
+                    "cost_cents": cost,
+                }
+                for name, category, cost in (
+                    ("arch", "park", 0),
+                    ("books", "books", 200),
+                    ("cafe", "coffee", 300),
+                    ("garden", "park", 0),
+                )
+            ],
+            "preferred_categories": ["books", "coffee"],
+        }
+
+    def test_health(self):
+        response = self.client.get("/health")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json, {"status": "ok"})
+
+    def test_returns_an_ordered_itinerary_with_cost_and_time(self):
+        response = self.client.post("/plan", json=self.payload)
+        self.assertEqual(response.status_code, 200)
+        itinerary = response.json
+        self.assertEqual(
+            [stop["place"]["id"] for stop in itinerary["stops"]],
+            ["arch", "books", "cafe"],
+        )
+        self.assertEqual([stop["walk_minutes"] for stop in itinerary["stops"]], [0, 0, 0])
+        self.assertEqual(itinerary["total_minutes"], 30)
+        self.assertEqual(itinerary["total_cost_cents"], 500)
+
+    def test_accepts_a_request_without_preferred_categories(self):
+        del self.payload["preferred_categories"]
+        response = self.client.post("/plan", json=self.payload)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json["total_cost_cents"], 200)
+
+    def test_returns_422_when_no_route_fits(self):
+        response = self.client.post("/plan", json={**self.payload, "time_limit_minutes": 29})
+        self.assertEqual(response.status_code, 422)
+        self.assertIn("No route", response.json["error"])
+
+    def test_rejects_malformed_or_non_object_json(self):
+        for body in ("{broken", "[]"):
+            with self.subTest(body=body):
+                response = self.client.post("/plan", data=body, content_type="application/json")
+                self.assertEqual(response.status_code, 400)
+                self.assertIn("JSON object", response.json["error"])
+
+    def test_rejects_invalid_plan_fields(self):
+        places = self.payload["places"]
+        for changes, message in (
+            ({"unknown": True}, "unsupported field"),
+            ({"places": places * 6}, "at most 20"),
+            ({"preferred_categories": [""]}, "nonempty strings"),
+            ({"start": [40.73]}, "latitude and longitude pair"),
+            ({"start": [91, 0]}, "out of range"),
+            ({"budget_cents": True}, "nonnegative integer"),
+            ({"places": ["arch"]}, "JSON object"),
+            ({"places": [{**places[0], "category": " "}]}, "nonempty id and category"),
+            ({"places": [places[0], *places]}, "IDs must be unique"),
+        ):
+            with self.subTest(changes=changes):
+                response = self.client.post("/plan", json={**self.payload, **changes})
+                self.assertEqual(response.status_code, 400)
+                self.assertIn(message, response.json["error"])
+
+    def test_rejects_an_oversized_body(self):
+        response = self.client.post(
+            "/plan", data=" " * 65_537, content_type="application/json"
+        )
+        self.assertEqual(response.status_code, 413)
+        self.assertIn("64 KiB", response.json["error"])
