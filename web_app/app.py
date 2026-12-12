@@ -5,13 +5,35 @@ import os
 from pathlib import Path
 
 import click
-from flask import Flask
+from flask import Flask, request
 from pymongo import MongoClient
 from pymongo.errors import PyMongoError
 
-from web_app.storage import replace_places
+from web_app.planner_client import PlannerUnavailable, request_itinerary
+from web_app.storage import get_places, replace_places
 
 SAMPLE_PLACES = Path(__file__).with_name("sample_places.json")
+PLAN_FIELDS = {"time_limit_minutes", "budget_cents", "preferred_categories"}
+
+
+def read_plan_options(data):
+    if not isinstance(data, dict) or data.keys() - PLAN_FIELDS:
+        raise ValueError("Send time_limit_minutes, budget_cents, and optional preferred_categories.")
+    for field in ("time_limit_minutes", "budget_cents"):
+        value = data.get(field)
+        if type(value) is not int or value < 0:
+            raise ValueError(f"{field} must be a nonnegative integer.")
+    categories = data.get("preferred_categories", [])
+    if not isinstance(categories, list) or not all(
+        isinstance(category, str) and category.strip() for category in categories
+    ):
+        raise ValueError("preferred_categories must be a list of nonempty strings.")
+
+    return {
+        "time_limit_minutes": data["time_limit_minutes"],
+        "budget_cents": data["budget_cents"],
+        "preferred_categories": [category.strip() for category in categories],
+    }
 
 
 def create_app(config=None, database=None):
@@ -19,6 +41,8 @@ def create_app(config=None, database=None):
     app.config.from_mapping(
         MONGO_URI=os.environ.get("MONGO_URI", "mongodb://127.0.0.1:27017"),
         MONGO_DB=os.environ.get("MONGO_DB", "soymilk"),
+        PLANNER_URL=os.environ.get("PLANNER_URL", "http://127.0.0.1:5001"),
+        MAX_CONTENT_LENGTH=64 * 1024,
     )
     if config is not None:
         app.config.update(config)
@@ -29,6 +53,32 @@ def create_app(config=None, database=None):
     @app.get("/health")
     def health():
         return {"status": "ok"}
+
+    @app.errorhandler(413)
+    def payload_too_large(_error):
+        return {"error": "Request body exceeds 64 KiB."}, 413
+
+    @app.errorhandler(PyMongoError)
+    def database_unavailable(_error):
+        return {"error": "The database is unavailable."}, 503
+
+    @app.post("/api/itineraries/generate")
+    def generate_itinerary():
+        try:
+            options = read_plan_options(request.get_json(silent=True))
+        except ValueError as error:
+            return {"error": str(error)}, 400
+
+        places = get_places(database)
+        if not places:
+            return {"error": "The place catalog has not been imported."}, 503
+        try:
+            itinerary = request_itinerary(app.config["PLANNER_URL"], places, options)
+        except PlannerUnavailable:
+            return {"error": "The route planner is unavailable."}, 502
+        if itinerary is None:
+            return {"error": "No route fits the time and budget limits."}, 422
+        return {"itinerary": itinerary}
 
     @app.cli.command("import-places")
     @click.argument("source", type=click.File("r", encoding="utf-8"), default=str(SAMPLE_PLACES))
