@@ -71,6 +71,8 @@ class GenerateItineraryTests(unittest.TestCase):
             {**self.options, "time_limit_minutes": -1},
             {**self.options, "preferred_categories": "books"},
             {**self.options, "preferred_categories": [" "]},
+            {**self.options, "locked_place_id": False},
+            {**self.options, "locked_place_id": " "},
         ]
         for options in cases:
             with self.subTest(options=options):
@@ -87,6 +89,61 @@ class GenerateItineraryTests(unittest.TestCase):
             post.return_value.status_code = 422
             self.assertEqual(self.client.post(self.url, json=options).status_code, 422)
         self.assertEqual(post.call_args.kwargs["json"]["preferred_categories"], ["books"])
+
+    def test_forwards_a_required_stop_and_checks_the_returned_itinerary(self):
+        self.seed()
+        places = get_places(self.database)
+        with patch("web_app.planner_client.requests.post") as post:
+            planner_response = {
+                "stops": [
+                    {"place": {"id": p["id"]}, "walk_minutes": 2} for p in places[:3]
+                ],
+                "total_minutes": 49,
+                "total_cost_cents": 950,
+            }
+            post.return_value.status_code = 200
+            post.return_value.json.return_value = planner_response
+            options = {**self.options, "locked_place_id": "bookstore"}
+
+            response = self.client.post(self.url, json=options)
+
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(post.call_args.kwargs["json"]["locked_place_id"], "bookstore")
+            self.assertIn(
+                "bookstore", [s["place"]["id"] for s in response.json["itinerary"]["stops"]]
+            )
+
+            planner_response["stops"][1]["place"]["id"] = "fountain"
+            missing_stop = self.client.post(self.url, json=options)
+            self.assertEqual(missing_stop.status_code, 502)
+            self.assertNotIn("save_token", missing_stop.json)
+
+            unlocked = self.client.post(self.url, json={**options, "locked_place_id": None})
+            self.assertEqual(unlocked.status_code, 200)
+            self.assertNotIn("locked_place_id", post.call_args.kwargs["json"])
+
+    def test_rejects_a_required_stop_missing_from_the_catalog_before_calling_planner(self):
+        self.seed()
+        with patch("web_app.planner_client.requests.post") as post:
+            response = self.client.post(
+                self.url, json={**self.options, "locked_place_id": "unknown"}
+            )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("not in the place catalog", response.json["error"])
+        post.assert_not_called()
+
+    def test_reports_when_a_known_required_stop_cannot_fit(self):
+        self.seed()
+        with patch("web_app.planner_client.requests.post") as post:
+            post.return_value.status_code = 422
+            response = self.client.post(
+                self.url, json={**self.options, "budget_cents": 0, "locked_place_id": "cafe"}
+            )
+
+        self.assertEqual(response.status_code, 422)
+        self.assertIn("required stop", response.json["error"])
+        self.assertNotIn("save_token", response.json)
 
     def test_reports_a_missing_catalog_and_a_database_connection_error(self):
         self.assertEqual(self.client.post(self.url, json=self.options).status_code, 503)

@@ -48,8 +48,12 @@ def request_itinerary(planner_url, places, options):
             }
             for stop in result["stops"]
         ]
-        if len(stops) not in (3, 4) or len({stop["place"]["id"] for stop in stops}) != len(stops):
+        stop_ids = {stop["place"]["id"] for stop in stops}
+        if len(stops) not in (3, 4) or len(stop_ids) != len(stops):
             raise ValueError("Planner stops must contain three or four distinct places.")
+        locked_place_id = options.get("locked_place_id")
+        if locked_place_id is not None and locked_place_id not in stop_ids:
+            raise ValueError("Planner stops must include the required place.")
         return {
             "stops": stops,
             "total_minutes": _estimate(result["total_minutes"]),
