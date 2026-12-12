@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Washington Square City Walk</title>
+</head>
+<body>
+  {% macro dollars(cents) -%}
+    ${{ cents // 100 }}.{{ "%02d"|format(cents % 100) }}
+  {%- endmacro %}
+  <main>
+    <h1>Washington Square City Walk</h1>
+    <p>{{ itinerary.total_minutes }} minutes · {{ dollars(itinerary.total_cost_cents) }} estimated</p>
+    <ol>
+      {% for stop in itinerary.stops %}
+        <li>
+          <h2>{{ stop.place.name }}</h2>
+          <p>{{ stop.walk_minutes }} min walk · {{ stop.place.visit_minutes }} min visit · {{ dollars(stop.place.cost_cents) }}</p>
+        </li>
+      {% endfor %}
+    </ol>
+  </main>
+</body>
+</html>
