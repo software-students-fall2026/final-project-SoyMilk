@@ -52,6 +52,29 @@ class RouteApiTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json["total_cost_cents"], 200)
 
+    def test_uses_a_required_stop_with_optional_null_to_clear_it(self):
+        for locked_id, expected in (
+            ("garden", ["books", "cafe", "garden"]),
+            (None, ["arch", "books", "cafe"]),
+        ):
+            with self.subTest(locked_id=locked_id):
+                response = self.client.post(
+                    "/plan", json={**self.payload, "locked_place_id": locked_id}
+                )
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(
+                    [stop["place"]["id"] for stop in response.json["stops"]], expected
+                )
+
+    def test_returns_422_instead_of_dropping_an_unaffordable_required_stop(self):
+        payload = {**self.payload, "budget_cents": 200}
+        self.assertEqual(self.client.post("/plan", json=payload).status_code, 200)
+
+        response = self.client.post("/plan", json={**payload, "locked_place_id": "cafe"})
+
+        self.assertEqual(response.status_code, 422)
+        self.assertIn("required stop", response.json["error"])
+
     def test_returns_422_when_no_route_fits(self):
         response = self.client.post("/plan", json={**self.payload, "time_limit_minutes": 29})
         self.assertEqual(response.status_code, 422)
@@ -70,6 +93,9 @@ class RouteApiTests(unittest.TestCase):
             ({"unknown": True}, "unsupported field"),
             ({"places": places * 6}, "at most 20"),
             ({"preferred_categories": [""]}, "nonempty strings"),
+            ({"locked_place_id": False}, "nonempty string or null"),
+            ({"locked_place_id": " "}, "nonempty string or null"),
+            ({"locked_place_id": "unknown"}, "Unknown locked place ID"),
             ({"start": [40.73]}, "latitude and longitude pair"),
             ({"start": [91, 0]}, "out of range"),
             ({"budget_cents": True}, "nonnegative integer"),

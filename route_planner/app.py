@@ -8,7 +8,12 @@ from route_planner.planner import Coordinate, Place, plan_route
 
 MAX_PLACES = 20
 PLAN_FIELDS = {
-    "start", "time_limit_minutes", "budget_cents", "places", "preferred_categories"
+    "start",
+    "time_limit_minutes",
+    "budget_cents",
+    "places",
+    "preferred_categories",
+    "locked_place_id",
 }
 
 app = Flask(__name__)
@@ -76,6 +81,11 @@ def plan():
         isinstance(category, str) and category.strip() for category in categories
     ):
         return {"error": "preferred_categories must be a list of nonempty strings."}, 400
+    locked_place_id = data.get("locked_place_id")
+    if locked_place_id is not None and (
+        not isinstance(locked_place_id, str) or not locked_place_id.strip()
+    ):
+        return {"error": "locked_place_id must be a nonempty string or null."}, 400
 
     try:
         itinerary = plan_route(
@@ -86,10 +96,15 @@ def plan():
             ),
             budget_cents=_nonnegative_int(data.get("budget_cents"), "budget_cents"),
             preferred_categories=categories,
+            locked_place_id=locked_place_id,
         )
     except ValueError as error:
         return {"error": str(error)}, 400
 
     if itinerary is None:
+        if locked_place_id is not None:
+            return {
+                "error": "No route can include the required stop within the limits."
+            }, 422
         return {"error": "No route fits the time and budget limits."}, 422
     return jsonify(asdict(itinerary))

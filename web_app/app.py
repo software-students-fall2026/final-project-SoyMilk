@@ -15,13 +15,21 @@ from web_app.planner_client import PlannerUnavailable, request_itinerary
 from web_app.storage import get_itinerary, get_places, replace_places, save_itinerary
 
 SAMPLE_PLACES = Path(__file__).with_name("sample_places.json")
-PLAN_FIELDS = {"time_limit_minutes", "budget_cents", "preferred_categories"}
+PLAN_FIELDS = {
+    "time_limit_minutes",
+    "budget_cents",
+    "preferred_categories",
+    "locked_place_id",
+}
 SAVE_TOKEN_MAX_AGE = 60 * 60
 
 
 def read_plan_options(data):
     if not isinstance(data, dict) or data.keys() - PLAN_FIELDS:
-        raise ValueError("Send time_limit_minutes, budget_cents, and optional preferred_categories.")
+        raise ValueError(
+            "Send time_limit_minutes and budget_cents, with optional "
+            "preferred_categories and locked_place_id."
+        )
     for field in ("time_limit_minutes", "budget_cents"):
         value = data.get(field)
         if type(value) is not int or value < 0:
@@ -31,12 +39,20 @@ def read_plan_options(data):
         isinstance(category, str) and category.strip() for category in categories
     ):
         raise ValueError("preferred_categories must be a list of nonempty strings.")
+    locked_place_id = data.get("locked_place_id")
+    if locked_place_id is not None and (
+        not isinstance(locked_place_id, str) or not locked_place_id.strip()
+    ):
+        raise ValueError("locked_place_id must be a nonempty string or null.")
 
-    return {
+    options = {
         "time_limit_minutes": data["time_limit_minutes"],
         "budget_cents": data["budget_cents"],
         "preferred_categories": [category.strip() for category in categories],
     }
+    if locked_place_id is not None:
+        options["locked_place_id"] = locked_place_id
+    return options
 
 
 def create_app(config=None, database=None):
@@ -79,11 +95,20 @@ def create_app(config=None, database=None):
         places = get_places(database)
         if not places:
             return {"error": "The place catalog has not been imported."}, 503
+        locked_place_id = options.get("locked_place_id")
+        if locked_place_id is not None and all(
+            place["id"] != locked_place_id for place in places
+        ):
+            return {"error": "The required stop is not in the place catalog."}, 400
         try:
             itinerary = request_itinerary(app.config["PLANNER_URL"], places, options)
         except PlannerUnavailable:
             return {"error": "The route planner is unavailable."}, 502
         if itinerary is None:
+            if locked_place_id is not None:
+                return {
+                    "error": "No route can include the required stop within the limits."
+                }, 422
             return {"error": "No route fits the time and budget limits."}, 422
         draft = {"id": str(uuid4()), "itinerary": itinerary}
         return {"itinerary": itinerary, "save_token": signer.dumps(draft)}

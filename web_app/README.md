@@ -44,6 +44,8 @@ curl -sS http://127.0.0.1:5000/api/itineraries/generate \
 
 The response contains an `itinerary` with ordered stops, names, coordinates, walk and visit times, and estimated costs. A `422` means no route fits. A `502` means the planner is unavailable, and a `503` indicates a missing catalog or unavailable database.
 
+To keep a must-visit stop when replanning, send its exact catalog ID as `locked_place_id` with the new time or budget. Pass `null` or omit the field to plan without a required stop. An unknown ID returns `400`, and a known stop that cannot fit within the limits returns `422`.
+
 ## Save and reopen a route
 
 Copy the `save_token` from the generate response. It is valid for one hour.
