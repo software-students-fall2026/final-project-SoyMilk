@@ -1,0 +1,107 @@
+name: Deploy to DigitalOcean
+
+on:
+  workflow_run:
+    workflows: [Web CI, Planner CI]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  actions: read
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  release:
+    if: >-
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.check.outputs.sha }}
+    steps:
+      - id: check
+        name: Check both image publishing runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          [[ "$RELEASE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')
+          [[ "$latest" == "$RELEASE_SHA" ]] || exit 0
+
+          for workflow in web-ci.yml planner-ci.yml; do
+            result=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$workflow/runs" \
+              --method GET -f branch=main -f event=push -f head_sha="$RELEASE_SHA" \
+              -F per_page=1 --jq '.workflow_runs[0].conclusion // ""')
+            if [[ "$result" != success ]]; then
+              printf '%s has not published %s successfully yet.\n' "$workflow" "$RELEASE_SHA"
+              exit 0
+            fi
+          done
+          printf 'sha=%s\n' "$RELEASE_SHA" >> "$GITHUB_OUTPUT"
+
+  deploy:
+    needs: release
+    if: needs.release.outputs.sha != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: digitalocean-production
+      cancel-in-progress: false
+    env:
+      RELEASE_SHA: ${{ needs.release.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.RELEASE_SHA }}
+          persist-credentials: false
+
+      - name: Deploy and verify the live route API
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SSH_HOST: ${{ vars.DIGITALOCEAN_HOST }}
+          SSH_USER: ${{ vars.DIGITALOCEAN_USER }}
+          SSH_KEY: ${{ secrets.DIGITALOCEAN_SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ vars.DIGITALOCEAN_SSH_KNOWN_HOSTS }}
+          DEPLOY_PATH: ${{ vars.DIGITALOCEAN_DEPLOY_PATH || '/opt/soymilk' }}
+          SITE_URL: ${{ vars.DIGITALOCEAN_SITE_URL }}
+        run: |
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')
+          [[ "$latest" == "$RELEASE_SHA" ]] || exit 0
+          : "${SSH_HOST:?Set DIGITALOCEAN_HOST}" "${SSH_USER:?Set DIGITALOCEAN_USER}"
+          : "${SSH_KEY:?Set DIGITALOCEAN_SSH_PRIVATE_KEY}" "${SSH_KNOWN_HOSTS:?Set DIGITALOCEAN_SSH_KNOWN_HOSTS}"
+          [[ "$RELEASE_SHA" =~ ^[0-9a-f]{40}$ && "$DEPLOY_PATH" =~ ^(/[a-zA-Z0-9._-]+)+/?$ ]]
+          [[ "$SITE_URL" == https://* ]] || { printf 'Set DIGITALOCEAN_SITE_URL to an HTTPS URL.\n' >&2; exit 1; }
+
+          umask 077
+          ssh_dir=$(mktemp -d)
+          trap 'rm -rf -- "$ssh_dir"' EXIT
+          printf '%s\n' "$SSH_KEY" > "$ssh_dir/key"
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > "$ssh_dir/known_hosts"
+
+          remote_script=$(cat <<'BASH'
+          set -euo pipefail
+          release_dir=$(mktemp -d)
+          cleanup() { rm -rf -- "$release_dir"; }
+          trap cleanup EXIT
+          tar -xf - -C "$release_dir"
+          "$release_dir/scripts/deploy.sh" "$1" "$2/.env.production"
+          BASH
+          )
+          tar -cf - compose.production.yaml scripts/deploy.sh |
+            ssh -i "$ssh_dir/key" -o BatchMode=yes -o IdentitiesOnly=yes \
+              -o ConnectTimeout=10 -o StrictHostKeyChecking=yes \
+              -o UserKnownHostsFile="$ssh_dir/known_hosts" -- "$SSH_USER@$SSH_HOST" \
+              "bash -c '$remote_script' deploy '$RELEASE_SHA' '$DEPLOY_PATH'"
+
+          site=${SITE_URL%/}
+          curl -fsS --retry 3 --max-time 20 "$site/health" | jq -e '.status == "ok"' >/dev/null
+          curl -fsS --max-time 20 -H 'Content-Type: application/json' \
+            -d '{"time_limit_minutes":90,"budget_cents":1500,"preferred_categories":["books","coffee"]}' \
+            "$site/api/itineraries/generate" |
+            jq -e '.itinerary.stops | length >= 3 and length <= 4' >/dev/null

@@ -18,6 +18,9 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Check trip page JavaScript syntax
+        run: node --check --input-type=commonjs < web_app/static/app.js
+
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
