@@ -4,9 +4,21 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Washington Square City Walk</title>
+
+  <link rel="stylesheet"
+        href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
   <link rel="stylesheet"
         href="{{ url_for('static', filename='app.css') }}">
-  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+          defer></script>
+
+  <script src="{{ url_for('static', filename='route-map.js') }}"
+          defer></script>
+
+  <script src="{{ url_for('static', filename='app.js') }}"
+          defer></script>
 </head>
 <body>
   <main>
@@ -65,6 +77,19 @@
          hidden>
     <h2 id="results-title">Your walk</h2>
     <p id="summary"></p>
+    <div id="route-map"
+     class="route-map"
+     role="region"
+     aria-label="Map of itinerary stops"
+     aria-describedby="map-caption"
+     hidden></div>
+
+    <p id="map-caption">
+    Dashed lines connect stops in order.
+    Follow pedestrian paths between them.
+    </p>
+
+    <p id="map-status" role="status"></p>
     <ol id="stops"></ol>
     <p>Walking times and costs are estimates.</p>
 
