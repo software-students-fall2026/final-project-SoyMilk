@@ -40,17 +40,17 @@ the available budget from $15 to $5.
 The planner generates a new route while keeping the
 required bookstore and respecting the updated budget.
 
-### Observed results with the 16-place catalog
+### Observed results with the 48-place catalog
 
 | Measurement | Original | Updated |
 | --- | --- | --- |
 | Budget | $15.00 | $5.00 |
 | Estimated cost | $13.00 | $4.00 |
-| Total duration | 79 min | 71 min |
+| Total duration | 79 min | 85 min |
 | Number of stops | 4 | 4 |
-| Remaining time | 11 min | 19 min |
+| Remaining time | 11 min | 5 min |
 
-The updated itinerary saves an estimated $9 and 8 minutes.
+The updated itinerary costs an estimated $9 less and takes 6 minutes longer.
 
 ### Stops retained
 
@@ -65,7 +65,7 @@ The updated itinerary saves an estimated $9 and 8 minutes.
 ### Stops added
 
 - Porto Rico Importing Co. (Bleecker Street)
-- Father Demo Square
+- Alabaster Bookshop
 
 ## Scenario 3 - Free outdoor walk
 
@@ -110,7 +110,7 @@ The planner reports that no suitable route exists.
 
 ## Browser smoke test
 
-Start a local test stack and import the 16-place catalog. The test saves one
+Start a local test stack and import the 48-place catalog. The test saves one
 itinerary in that database. [Docker Compose setup](../README.md#run-washington-square-city-walk-locally) · [Local Flask and MongoDB setup](../web_app/README.md)
 
 Run these commands from the repository root.

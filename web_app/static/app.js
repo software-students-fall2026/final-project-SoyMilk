@@ -52,8 +52,14 @@ async function loadPlaces() {
       throw new Error("Could not load the place catalog.");
     }
 
-    const { places } = await response.json();
+    const { places, categories } = await response.json();
     lockedPlace.append(...places.map((place) => new Option(place.name, place.id)));
+    const interests = form.querySelector("#additional-interests");
+    for (const label of interests.content.querySelectorAll("label")) {
+      if (categories.includes(label.querySelector("input").value)) {
+        interests.before(label);
+      }
+    }
     lockedPlace.disabled = false;
     placesStatus.textContent = "";
     placesStatus.hidden = true;

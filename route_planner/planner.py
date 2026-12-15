@@ -76,20 +76,20 @@ def plan_route(
         raise ValueError(f"Unknown locked place ID: {locked_place_id!r}.")
 
     preferences = set(preferred_categories)
-    coordinates = {start, *(place.coordinates for place in places_by_id)}
-    walk_times = {
-        (origin, destination): _estimate_walk(origin, destination)
+    coordinates = [*(place.coordinates for place in places_by_id), start]
+    start_index = len(places_by_id)
+    walk_times = [
+        [_estimate_walk(origin, destination) for destination in coordinates]
         for origin in coordinates
-        for destination in coordinates
-    }
+    ]
+    walks_from_start = walk_times[start_index]
     best_route = None
     best_score = None
 
     for stop_count in (3, 4):
-        for group in combinations(places_by_id, stop_count):
-            if locked_place_id is not None and all(
-                place.id != locked_place_id for place in group
-            ):
+        for indices in combinations(range(start_index), stop_count):
+            group = [places_by_id[index] for index in indices]
+            if locked_place_id is not None and all(place.id != locked_place_id for place in group):
                 continue
 
             cost_cents = sum(place.cost_cents for place in group)
@@ -98,21 +98,37 @@ def plan_route(
                 continue
 
             matches = [place.category for place in group if place.category in preferences]
-            interest_score = (len(set(matches)), len(matches))
-            for order in permutations(group):
-                points = (start, *(place.coordinates for place in order))
-                legs = tuple(walk_times[pair] for pair in pairwise(points))
-                walking_minutes = sum(legs)
-                total_minutes = visit_minutes + walking_minutes
-                if total_minutes > time_limit_minutes:
+            group_score = (len(set(matches)), len(matches), stop_count)
+            walk_limit = time_limit_minutes - visit_minutes
+            if best_score is not None:
+                if group_score < best_score[:3]:
+                    continue
+                if group_score == best_score[:3]:
+                    # At equal coverage, walking minutes win before cost.
+                    best_walk = -best_score[3]
+                    if cost_cents >= -best_score[4]:
+                        best_walk -= 1
+                    walk_limit = min(walk_limit, best_walk)
+
+            if all(walks_from_start[index] > walk_limit for index in indices):
+                continue
+
+            for order in permutations(indices):
+                first, second, third = order[:3]
+                walking_minutes = (
+                    walks_from_start[first] + walk_times[first][second] + walk_times[second][third]
+                )
+                if stop_count == 4:
+                    walking_minutes += walk_times[third][order[3]]
+                if walking_minutes > walk_limit:
                     continue
 
-                score = (*interest_score, stop_count, -walking_minutes, -cost_cents)
-                if best_score is None or score > best_score:
-                    stops = tuple(
-                        RouteStop(place, minutes) for place, minutes in zip(order, legs)
-                    )
-                    best_route = Itinerary(stops, total_minutes, cost_cents)
-                    best_score = score
+                stops = tuple(
+                    RouteStop(places_by_id[destination], walk_times[origin][destination])
+                    for origin, destination in pairwise((start_index, *order))
+                )
+                best_score = (*group_score, -walking_minutes, -cost_cents)
+                best_route = Itinerary(stops, visit_minutes + walking_minutes, cost_cents)
+                walk_limit = walking_minutes - 1
 
     return best_route

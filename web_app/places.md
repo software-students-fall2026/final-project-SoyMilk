@@ -29,6 +29,47 @@ Coffee budgets allow for one drink per stop. These are planning estimates in cen
 Browsing books is free and buying a book is optional. Visit times exclude the walk
 from the last stop. Check opening hours separately before going inside.
 
+## Expanded catalog
+
+The bundled catalog includes 48 places. The 32 additions were checked in December 2026 using the venue or park links below. Street addresses were geocoded with [NYC Planning GeoSearch](https://geosearch.planninglabs.nyc/docs/). The minutes below are one-way estimates from the park on the [FOSSGIS pedestrian router](https://routing.openstreetmap.de/about.html), using [OpenStreetMap contributors’ data](https://www.openstreetmap.org/copyright). The longest new walk was about 25 minutes.
+
+Costs allow for the kind of purchase listed below and may vary. Walking times in the app use its own estimates. Check the venue link for current prices, opening hours, and any admission requirements.
+
+| Place | Address or access point | Walk from the park | What the estimate covers |
+| --- | --- | --- | --- |
+| [Joe’s Pizza (Carmine Street)](https://www.joespizzanyc.com/locations-1-1) | 7 Carmine Street | 7 min | Slice of pizza |
+| [Mamoun’s Falafel (MacDougal Street)](https://www.mamouns.com/locations/) | 119 MacDougal Street | 5 min | Falafel sandwich |
+| [L’Industrie Pizzeria (West Village)](https://www.lindustriebk.com/s/store-locator) | 104 Christopher Street | 10 min | A slice with time for a short line |
+| [Katz’s Delicatessen](https://katzsdelicatessen.com/location) | 205 East Houston Street | 20 min | Deli sandwich |
+| [Russ & Daughters (East Houston Street)](https://shop.russanddaughters.com/locations/) | 179 East Houston Street | 18 min | Prepared bagel |
+| [Prince Street Pizza (SoHo)](https://locations.princestreetpizza.com/new-york-city-soho) | 27 Prince Street | 16 min | Slice of pizza |
+| [Magnolia Bakery (Bleecker Street)](https://www.magnoliabakery.com/blogs/stores/bleecker-street) | 401 Bleecker Street | 13 min | One dessert |
+| [Levain Bakery (NoHo)](https://levainbakery.com/pages/noho) | 340 Lafayette Street | 10 min | One cookie |
+| [Librae Bakery](https://www.libraebakery.com/location/librae-bakery/) | 35 Cooper Square | 11 min | One pastry |
+| [Tompkins Square Bagels (Avenue A)](https://www.tompkinssquarebagels.com/location/east-village-bagel-shop-avenue-a/) | 165 Avenue A | 20 min | One bagel with a spread |
+| [Caffè Panna (Irving Place)](https://www.caffepanna.com/) | 77 Irving Place | 18 min | One ice cream |
+| [Wegmans (Astor Place)](https://www.wegmans.com/stores/astor-place-ny) | 770 Broadway | 8 min | Quick grocery or prepared-food stop |
+| [H Mart (East Village)](https://www.hmartny.com/locations) | 39 3rd Avenue | 11 min | Packaged Korean snacks or a light bite |
+| [Trader Joe’s (East 14th Street)](https://locations.traderjoes.com/NY/New-York/540/) | 142 East 14th Street | 15 min | A small grocery purchase |
+| [Whole Foods Market (Union Square)](https://www.wholefoodsmarket.com/stores/unionsquare) | 4 Union Square South | 11 min | Light prepared food or groceries |
+| [Westside Market (Third Avenue)](https://wmarketnyc.com/location/84-third-avenue/) | 84 Third Avenue | 13 min | A snack and drink |
+| [Murray’s Cheese (Bleecker Street)](https://www.murrayscheese.com/murrays-cheese-nyc-shops) | 254 Bleecker Street | 8 min | A small cheese purchase |
+| [Dainobu (Sixth Avenue)](https://dainobunyc.com/pages/store-location) | 498 Avenue of the Americas | 11 min | Japanese packaged snacks or a drink |
+| [CVS (Astor Place)](https://www.cvs.com/store-locator/new-york-ny-pharmacies/51-astor-place-new-york-ny-10003/storeid%3D10828) | 51 Astor Place | 10 min | Water or basic supplies |
+| [Duane Reade (Broadway)](https://www.walgreens.com/locator/duane-reade-459-broadway-new-york-ny-10013/id%3D14408) | 459 Broadway | 18 min | Water or basic supplies |
+| [Sunny & Annie’s Deli](https://www.theinfatuation.com/new-york/reviews/sunny-annie-gourmet-deli) | 94 Avenue B | 22 min | Neighborhood deli snack or sandwich |
+| [Strand Book Store](https://www.strandbooks.com/hours-locations) | 828 Broadway | 11 min | Browse books |
+| [Housing Works Bookstore](https://shop.housingworks.org/nyc-bookstore/) | 126 Crosby Street | 12 min | Browse donated books |
+| [Alabaster Bookshop](https://alabasterbookshop.com/pages/about-us-alabaster-bookshop) | 122 Fourth Avenue | 12 min | Browse used books |
+| [The New York Earth Room](https://diaart.org/exhibition/exhibitions-projects/walter-de-maria-the-new-york-earth-room-site) | 141 Wooster Street | 9 min | Short visit when open |
+| [The Drawing Center](https://drawingcenter.org/visit) | 35 Wooster Street | 15 min | Short gallery visit |
+| [Merchant’s House Museum](https://historichousetrust.org/houses/merchants-house-museum/) | 29 East 4th Street | 8 min | Self-guided museum visit |
+| [Museum of Chinese in America](https://www.mocanyc.org/visit/plan-your-visit/) | 215 Centre Street | 21 min | Short museum visit |
+| [Little Island](https://littleisland.org/getting-here/) | West 13th St and West St | 25 min | Park visit from the West 13th Street entrance |
+| [Hudson River Park Pier 45](https://hudsonriverpark.org/locations/pier-45/) | Christopher St and West St | 18 min | River views at Christopher Street |
+| [Tompkins Square Park](https://www.nycgovparks.org/parks/tompkins-square-park) | East 10th St at Ave A | 20 min | Neighborhood park break |
+| [Union Square Park](https://www.nyc.gov/site/cecm/permitting/union-square.page) | Union Square | 12 min | Plaza and park visit |
+
 ## Export and check a CSV
 
 From the repository root, install the [web dependencies](README.md) and run
@@ -39,7 +80,7 @@ not need MongoDB or a running web server.
     python -m web_app.export_places free.csv --free-only
     python -m web_app.export_places coffee.csv --category coffee
 
-For the bundled catalog, expect 16, 12 and 4 data rows respectively, plus
+For the bundled catalog, expect 48, 21 and 4 data rows respectively, plus
 one header row per file. Open `coffee.csv` and check that **Caffè Reggio**
 has separate latitude and longitude columns, a cost of **7.50** in USD
 and a visit time of **15** minutes. The file preserves catalog order and

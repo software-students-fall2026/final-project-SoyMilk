@@ -126,5 +126,261 @@
     "coordinates": [40.7335, -74.00306],
     "cost_cents": 0,
     "visit_minutes": 5
+  },
+  {
+    "id": "carmine-pizza",
+    "name": "Joe’s Pizza (Carmine Street)",
+    "category": "food",
+    "coordinates": [40.730648, -74.00218],
+    "cost_cents": 450,
+    "visit_minutes": 10
+  },
+  {
+    "id": "mamouns",
+    "name": "Mamoun’s Falafel (MacDougal Street)",
+    "category": "food",
+    "coordinates": [40.73032, -74.000378],
+    "cost_cents": 650,
+    "visit_minutes": 15
+  },
+  {
+    "id": "lindustrie",
+    "name": "L’Industrie Pizzeria (West Village)",
+    "category": "food",
+    "coordinates": [40.733153, -74.00484],
+    "cost_cents": 650,
+    "visit_minutes": 20
+  },
+  {
+    "id": "katz",
+    "name": "Katz’s Delicatessen",
+    "category": "food",
+    "coordinates": [40.722123, -73.987527],
+    "cost_cents": 3000,
+    "visit_minutes": 30
+  },
+  {
+    "id": "russ-daughters",
+    "name": "Russ & Daughters (East Houston Street)",
+    "category": "food",
+    "coordinates": [40.722532, -73.98832],
+    "cost_cents": 1700,
+    "visit_minutes": 15
+  },
+  {
+    "id": "prince-pizza",
+    "name": "Prince Street Pizza (SoHo)",
+    "category": "food",
+    "coordinates": [40.723061, -73.994548],
+    "cost_cents": 650,
+    "visit_minutes": 15
+  },
+  {
+    "id": "magnolia-bakery",
+    "name": "Magnolia Bakery (Bleecker Street)",
+    "category": "food",
+    "coordinates": [40.735863, -74.004944],
+    "cost_cents": 750,
+    "visit_minutes": 15
+  },
+  {
+    "id": "levain-noho",
+    "name": "Levain Bakery (NoHo)",
+    "category": "food",
+    "coordinates": [40.726255, -73.99475],
+    "cost_cents": 600,
+    "visit_minutes": 10
+  },
+  {
+    "id": "librae-bakery",
+    "name": "Librae Bakery",
+    "category": "food",
+    "coordinates": [40.728089, -73.990646],
+    "cost_cents": 750,
+    "visit_minutes": 15
+  },
+  {
+    "id": "tompkins-bagels",
+    "name": "Tompkins Square Bagels (Avenue A)",
+    "category": "food",
+    "coordinates": [40.728226, -73.982275],
+    "cost_cents": 850,
+    "visit_minutes": 15
+  },
+  {
+    "id": "caffe-panna",
+    "name": "Caffè Panna (Irving Place)",
+    "category": "food",
+    "coordinates": [40.736939, -73.986828],
+    "cost_cents": 850,
+    "visit_minutes": 15
+  },
+  {
+    "id": "wegmans-astor",
+    "name": "Wegmans (Astor Place)",
+    "category": "grocery",
+    "coordinates": [40.730604, -73.99152],
+    "cost_cents": 900,
+    "visit_minutes": 15
+  },
+  {
+    "id": "hmart-east-village",
+    "name": "H Mart (East Village)",
+    "category": "grocery",
+    "coordinates": [40.730292, -73.988952],
+    "cost_cents": 700,
+    "visit_minutes": 15
+  },
+  {
+    "id": "trader-joes-union",
+    "name": "Trader Joe’s (East 14th Street)",
+    "category": "grocery",
+    "coordinates": [40.733327, -73.988205],
+    "cost_cents": 600,
+    "visit_minutes": 15
+  },
+  {
+    "id": "whole-foods-union",
+    "name": "Whole Foods Market (Union Square)",
+    "category": "grocery",
+    "coordinates": [40.734649, -73.991535],
+    "cost_cents": 900,
+    "visit_minutes": 15
+  },
+  {
+    "id": "westside-market",
+    "name": "Westside Market (Third Avenue)",
+    "category": "grocery",
+    "coordinates": [40.731868, -73.988569],
+    "cost_cents": 700,
+    "visit_minutes": 10
+  },
+  {
+    "id": "murrays-cheese",
+    "name": "Murray’s Cheese (Bleecker Street)",
+    "category": "grocery",
+    "coordinates": [40.730992, -74.003102],
+    "cost_cents": 900,
+    "visit_minutes": 10
+  },
+  {
+    "id": "dainobu-village",
+    "name": "Dainobu (Sixth Avenue)",
+    "category": "convenience",
+    "coordinates": [40.736292, -73.997212],
+    "cost_cents": 500,
+    "visit_minutes": 10
+  },
+  {
+    "id": "cvs-astor",
+    "name": "CVS (Astor Place)",
+    "category": "convenience",
+    "coordinates": [40.730146, -73.990104],
+    "cost_cents": 450,
+    "visit_minutes": 8
+  },
+  {
+    "id": "duane-reade-soho",
+    "name": "Duane Reade (Broadway)",
+    "category": "convenience",
+    "coordinates": [40.720897, -74.001035],
+    "cost_cents": 450,
+    "visit_minutes": 8
+  },
+  {
+    "id": "sunny-annies",
+    "name": "Sunny & Annie’s Deli",
+    "category": "convenience",
+    "coordinates": [40.724668, -73.981731],
+    "cost_cents": 850,
+    "visit_minutes": 10
+  },
+  {
+    "id": "strand",
+    "name": "Strand Book Store",
+    "category": "books",
+    "coordinates": [40.733199, -73.990661],
+    "cost_cents": 0,
+    "visit_minutes": 20
+  },
+  {
+    "id": "housing-works",
+    "name": "Housing Works Bookstore",
+    "category": "books",
+    "coordinates": [40.724812, -73.996541],
+    "cost_cents": 0,
+    "visit_minutes": 20
+  },
+  {
+    "id": "alabaster-books",
+    "name": "Alabaster Bookshop",
+    "category": "books",
+    "coordinates": [40.733115, -73.990264],
+    "cost_cents": 0,
+    "visit_minutes": 15
+  },
+  {
+    "id": "earth-room",
+    "name": "The New York Earth Room",
+    "category": "culture",
+    "coordinates": [40.726031, -73.99986],
+    "cost_cents": 0,
+    "visit_minutes": 10
+  },
+  {
+    "id": "drawing-center",
+    "name": "The Drawing Center",
+    "category": "culture",
+    "coordinates": [40.722454, -74.002892],
+    "cost_cents": 0,
+    "visit_minutes": 20
+  },
+  {
+    "id": "merchants-house",
+    "name": "Merchant’s House Museum",
+    "category": "culture",
+    "coordinates": [40.727666, -73.992345],
+    "cost_cents": 1550,
+    "visit_minutes": 35
+  },
+  {
+    "id": "moca",
+    "name": "Museum of Chinese in America",
+    "category": "culture",
+    "coordinates": [40.719457, -73.999085],
+    "cost_cents": 1500,
+    "visit_minutes": 35
+  },
+  {
+    "id": "little-island",
+    "name": "Little Island",
+    "category": "outdoors",
+    "coordinates": [40.7417, -74.01002],
+    "cost_cents": 0,
+    "visit_minutes": 20
+  },
+  {
+    "id": "pier-45",
+    "name": "Hudson River Park Pier 45",
+    "category": "outdoors",
+    "coordinates": [40.73349, -74.01088],
+    "cost_cents": 0,
+    "visit_minutes": 15
+  },
+  {
+    "id": "tompkins-park",
+    "name": "Tompkins Square Park",
+    "category": "park",
+    "coordinates": [40.72648, -73.9817],
+    "cost_cents": 0,
+    "visit_minutes": 15
+  },
+  {
+    "id": "union-square-park",
+    "name": "Union Square Park",
+    "category": "park",
+    "coordinates": [40.73586, -73.99108],
+    "cost_cents": 0,
+    "visit_minutes": 15
   }
 ]

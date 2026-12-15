@@ -8,7 +8,7 @@ from web_app.catalog_review import (
     get_catalog_summary,
     review_places,
 )
-from web_app.storage import _place_record
+from web_app.storage import MAX_CATALOG_PLACES, _place_record
 
 
 DEFAULT_CATALOG = Path(__file__).with_name("sample_places.json")
@@ -22,8 +22,8 @@ def load_catalog(file_path):
     if not isinstance(records, list):
         raise ValueError("The catalog must be a list.")
 
-    if not 3 <= len(records) <= 20:
-        raise ValueError("The catalog must contain 3 to 20 places.")
+    if not 3 <= len(records) <= MAX_CATALOG_PLACES:
+        raise ValueError(f"The catalog must contain 3 to {MAX_CATALOG_PLACES} places.")
 
     places = [_place_record(record) for record in records]
 

@@ -6,7 +6,7 @@ from flask import Flask, jsonify, request
 
 from route_planner.planner import Coordinate, Place, plan_route
 
-MAX_PLACES = 20
+MAX_PLACES = 48
 PLAN_FIELDS = {
     "start",
     "time_limit_minutes",
@@ -17,7 +17,7 @@ PLAN_FIELDS = {
 }
 
 app = Flask(__name__)
-app.config["MAX_CONTENT_LENGTH"] = 64 * 1024
+app.config["MAX_CONTENT_LENGTH"] = 128 * 1024
 
 
 def _coordinates(value: object) -> Coordinate:
@@ -62,7 +62,7 @@ def health():
 
 @app.errorhandler(413)
 def payload_too_large(_error):
-    return {"error": "Request body exceeds 64 KiB."}, 413
+    return {"error": "Request body exceeds 128 KiB."}, 413
 
 
 @app.post("/plan")

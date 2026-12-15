@@ -6,8 +6,10 @@ from math import asin, cos, radians, sin, sqrt
 from web_app.planner_client import WASHINGTON_SQUARE
 
 
-VALID_CATEGORIES = {"books", "coffee", "park", "outdoors"}
-MAX_DISTANCE_METERS = 1000
+REQUIRED_CATEGORIES = {"books", "coffee", "park", "outdoors"}
+VALID_CATEGORIES = REQUIRED_CATEGORIES | {"food", "grocery", "convenience", "culture"}
+# A straight-line sanity check; added catalog entries are screened by walking route.
+MAX_DISTANCE_METERS = 2250
 EARTH_RADIUS = 6371000
 
 
@@ -82,7 +84,7 @@ def check_categories(places):
                 f"{place['id']} has an unknown category: {category}."
             )
 
-    missing = VALID_CATEGORIES - categories
+    missing = REQUIRED_CATEGORIES - categories
 
     for category in sorted(missing):
         issues.append(f"No places found for {category}.")
