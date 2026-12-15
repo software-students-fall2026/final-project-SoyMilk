@@ -26,9 +26,7 @@ class WalkIntegrationTests(unittest.TestCase):
         self.client = self.app.test_client()
         self.planner = planner_app.test_client()
 
-        result = self.app.test_cli_runner().invoke(
-            args=["import-places"]
-        )
+        result = self.app.test_cli_runner().invoke(args=["import-places"])
 
         self.assertEqual(result.exit_code, 0, result.output)
 
@@ -53,68 +51,42 @@ class WalkIntegrationTests(unittest.TestCase):
         """Send the web request through the actual planner API."""
         self.assertEqual(url, "http://planner:5001/plan")
 
-        payload = kwargs["json"]
-
-        result = self.planner.post(
-            "/plan",
-            json=payload,
-        )
-
-        response = Mock()
-        response.status_code = result.status_code
+        result = self.planner.post("/plan", json=kwargs["json"])
+        response = Mock(status_code=result.status_code)
         response.json.return_value = result.get_json()
-
         return response
 
     def generate(self, **changes):
-        """Generate a walk with optional changes."""
-        options = {**self.options, **changes}
+        return self.client.post(self.generate_url, json={**self.options, **changes})
 
-        response = self.client.post(
-            self.generate_url,
-            json=options,
-        )
-
-        return response
+    def generate_walk(self, **changes):
+        response = self.generate(**changes)
+        self.assertEqual(response.status_code, 200, response.text)
+        return response.get_json()
 
     def save(self, token):
-        return self.client.post(
-            self.save_url,
-            json={"save_token": token},
-        )
+        return self.client.post(self.save_url, json={"save_token": token})
+
+    def save_walk(self, generated):
+        response = self.save(generated["save_token"])
+        self.assertEqual(response.status_code, 201, response.text)
+        return response.get_json()["share_path"]
+
+    def assert_reopened(self, client, path, expected):
+        response = client.get("/api" + path)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json()["itinerary"], expected)
 
     def get_ids(self, itinerary):
-        return [
-            stop["place"]["id"]
-            for stop in itinerary["stops"]
-        ]
+        return [stop["place"]["id"] for stop in itinerary["stops"]]
 
     def assert_route_totals(self, itinerary):
         stops = itinerary["stops"]
-
-        walking = sum(
-            stop["walk_minutes"] for stop in stops
-        )
-
-        visiting = sum(
-            stop["place"]["visit_minutes"]
-            for stop in stops
-        )
-
-        cost = sum(
-            stop["place"]["cost_cents"]
-            for stop in stops
-        )
-
-        self.assertEqual(
-            itinerary["total_minutes"],
-            walking + visiting,
-        )
-
-        self.assertEqual(
-            itinerary["total_cost_cents"],
-            cost,
-        )
+        walking = sum(stop["walk_minutes"] for stop in stops)
+        visiting = sum(stop["place"]["visit_minutes"] for stop in stops)
+        cost = sum(stop["place"]["cost_cents"] for stop in stops)
+        self.assertEqual(itinerary["total_minutes"], walking + visiting)
+        self.assertEqual(itinerary["total_cost_cents"], cost)
 
     def test_catalog_is_available_before_planning(self):
         response = self.client.get("/api/places")
@@ -130,169 +102,77 @@ class WalkIntegrationTests(unittest.TestCase):
         self.planner_request.assert_not_called()
 
     def test_generate_walk_through_both_services(self):
-        response = self.generate()
-
-        self.assertEqual(response.status_code, 200)
-
-        data = response.get_json()
+        data = self.generate_walk()
         itinerary = data["itinerary"]
-
         self.assertIn("save_token", data)
         self.assertIn(len(itinerary["stops"]), (3, 4))
         self.assertLessEqual(itinerary["total_minutes"], 90)
         self.assertLessEqual(itinerary["total_cost_cents"], 1500)
-
         self.assert_route_totals(itinerary)
-
         self.planner_request.assert_called_once()
 
     def test_generated_stops_match_catalog(self):
         catalog = self.client.get("/api/places").get_json()
-
-        places = {
-            place["id"]: place
-            for place in catalog["places"]
-        }
-
-        response = self.generate()
-        self.assertEqual(response.status_code, 200)
-
-        itinerary = response.get_json()["itinerary"]
-
+        places = {place["id"]: place for place in catalog["places"]}
+        itinerary = self.generate_walk()["itinerary"]
         for stop in itinerary["stops"]:
             place = stop["place"]
-
             self.assertIn(place["id"], places)
             self.assertEqual(place, places[place["id"]])
 
     def test_regenerate_with_lower_budget(self):
-        first = self.generate()
-
-        second = self.generate(
-            budget_cents=500,
-            locked_place_id="bookstore",
-        )
-
-        self.assertEqual(first.status_code, 200)
-        self.assertEqual(second.status_code, 200)
-
-        original = first.get_json()["itinerary"]
-        updated = second.get_json()["itinerary"]
+        original = self.generate_walk()["itinerary"]
+        data = self.generate_walk(budget_cents=500, locked_place_id="bookstore")
+        updated = data["itinerary"]
 
         self.assertIn("bookstore", self.get_ids(original))
         self.assertIn("bookstore", self.get_ids(updated))
-
-        self.assertLessEqual(
-            updated["total_cost_cents"], 500
-        )
-
-        self.assertLess(
-            updated["total_cost_cents"],
-            original["total_cost_cents"],
-        )
-
-        self.assertNotEqual(
-            set(self.get_ids(original)),
-            set(self.get_ids(updated)),
-        )
-
+        self.assertLessEqual(updated["total_cost_cents"], 500)
+        self.assertLess(updated["total_cost_cents"], original["total_cost_cents"])
+        self.assertNotEqual(set(self.get_ids(original)), set(self.get_ids(updated)))
         self.assert_route_totals(updated)
 
     def test_free_walk_through_web_api(self):
-        response = self.generate(
-            budget_cents=0,
-            preferred_categories=["park", "outdoors"],
+        data = self.generate_walk(
+            budget_cents=0, preferred_categories=["park", "outdoors"]
         )
-
-        self.assertEqual(response.status_code, 200)
-
-        itinerary = response.get_json()["itinerary"]
-
+        itinerary = data["itinerary"]
         self.assertEqual(itinerary["total_cost_cents"], 0)
-
         for stop in itinerary["stops"]:
-            self.assertEqual(
-                stop["place"]["cost_cents"], 0
-            )
+            self.assertEqual(stop["place"]["cost_cents"], 0)
 
     def test_impossible_walk_returns_no_token(self):
-        response = self.generate(
-            time_limit_minutes=1,
-            budget_cents=0,
-        )
-
+        response = self.generate(time_limit_minutes=1, budget_cents=0)
         self.assertEqual(response.status_code, 422)
-
         data = response.get_json()
-
         self.assertIn("error", data)
         self.assertNotIn("save_token", data)
         self.assertNotIn("itinerary", data)
 
     def test_required_cafe_over_budget(self):
-        response = self.generate(
-            budget_cents=0,
-            locked_place_id="cafe",
-        )
-
+        response = self.generate(budget_cents=0, locked_place_id="cafe")
         self.assertEqual(response.status_code, 422)
-        self.assertIn(
-            "required stop",
-            response.get_json()["error"],
-        )
+        self.assertIn("required stop", response.get_json()["error"])
 
     def test_unknown_place_stops_before_planner(self):
-        response = self.generate(
-            locked_place_id="missing-place",
-        )
-
+        response = self.generate(locked_place_id="missing-place")
         self.assertEqual(response.status_code, 400)
         self.planner_request.assert_not_called()
 
     def test_generate_and_save_walk(self):
-        generated = self.generate()
-
-        self.assertEqual(generated.status_code, 200)
-
-        token = generated.get_json()["save_token"]
-        saved = self.save(token)
-
-        self.assertEqual(saved.status_code, 201)
-        self.assertIn("share_path", saved.get_json())
-
-        self.assertEqual(
-            self.database.itineraries.count_documents({}),
-            1,
-        )
+        path = self.save_walk(self.generate_walk())
+        self.assertTrue(path)
+        self.assertEqual(self.database.itineraries.count_documents({}), 1)
 
     def test_reopen_saved_walk_in_another_client(self):
-        generated = self.generate().get_json()
-
-        saved = self.save(generated["save_token"])
-        self.assertEqual(saved.status_code, 201)
-
-        path = saved.get_json()["share_path"]
-
+        generated = self.generate_walk()
+        path = self.save_walk(generated)
         other_app = create_app(self.config, self.database)
-        other_client = other_app.test_client()
-
-        response = other_client.get("/api" + path)
-
-        self.assertEqual(response.status_code, 200)
-
-        reopened = response.get_json()["itinerary"]
-
-        self.assertEqual(
-            reopened,
-            generated["itinerary"],
-        )
+        self.assert_reopened(other_app.test_client(), path, generated["itinerary"])
 
     def test_shared_page_displays_generated_stops(self):
-        generated = self.generate().get_json()
-
-        saved = self.save(generated["save_token"])
-        path = saved.get_json()["share_path"]
-
+        generated = self.generate_walk()
+        path = self.save_walk(generated)
         page = self.client.get(path)
 
         self.assertEqual(page.status_code, 200)
@@ -323,99 +203,33 @@ class WalkIntegrationTests(unittest.TestCase):
             self.assertEqual('class="must-visit"' in marker, place["id"] == "bookstore")
 
     def test_saving_same_walk_twice(self):
-        generated = self.generate().get_json()
-
-        token = generated["save_token"]
-
-        first = self.save(token)
-        second = self.save(token)
-
-        self.assertEqual(first.status_code, 201)
+        generated = self.generate_walk()
+        path = self.save_walk(generated)
+        second = self.save(generated["save_token"])
         self.assertEqual(second.status_code, 200)
-
-        self.assertEqual(
-            first.get_json()["share_path"],
-            second.get_json()["share_path"],
-        )
-
-        self.assertEqual(
-            self.database.itineraries.count_documents({}),
-            1,
-        )
+        self.assertEqual(second.get_json()["share_path"], path)
+        self.assertEqual(self.database.itineraries.count_documents({}), 1)
 
     def test_original_saved_walk_survives_replanning(self):
-        original = self.generate().get_json()
-
-        saved = self.save(original["save_token"])
-        path = saved.get_json()["share_path"]
-
-        updated = self.generate(
-            budget_cents=500,
-            locked_place_id="bookstore",
-        )
-
-        self.assertEqual(updated.status_code, 200)
-
-        reopened = self.client.get("/api" + path)
-
-        self.assertEqual(
-            reopened.get_json()["itinerary"],
-            original["itinerary"],
-        )
+        original = self.generate_walk()
+        path = self.save_walk(original)
+        self.generate_walk(budget_cents=500, locked_place_id="bookstore")
+        self.assert_reopened(self.client, path, original["itinerary"])
 
     def test_full_presentation_scenario(self):
-        first = self.generate()
-
-        self.assertEqual(first.status_code, 200)
-
-        original = first.get_json()["itinerary"]
-
+        original = self.generate_walk()["itinerary"]
         self.assertIn("bookstore", self.get_ids(original))
 
-        second = self.generate(
-            time_limit_minutes=90,
-            budget_cents=500,
-            locked_place_id="bookstore",
-        )
+        updated = self.generate_walk(budget_cents=500, locked_place_id="bookstore")
+        itinerary = updated["itinerary"]
+        self.assertIn("bookstore", self.get_ids(itinerary))
+        self.assertLessEqual(itinerary["total_cost_cents"], 500)
 
-        self.assertEqual(second.status_code, 200)
-
-        updated = second.get_json()
-
-        self.assertIn(
-            "bookstore",
-            self.get_ids(updated["itinerary"]),
-        )
-
-        self.assertLessEqual(
-            updated["itinerary"]["total_cost_cents"],
-            500,
-        )
-
-        saved = self.save(updated["save_token"])
-
-        self.assertEqual(saved.status_code, 201)
-
-        path = saved.get_json()["share_path"]
-
+        path = self.save_walk(updated)
         new_client = self.app.test_client()
-
-        reopened = new_client.get("/api" + path)
-
-        self.assertEqual(reopened.status_code, 200)
-
-        self.assertEqual(
-            reopened.get_json()["itinerary"],
-            updated["itinerary"],
-        )
-
-        page = new_client.get(path)
-
-        self.assertEqual(page.status_code, 200)
-
-        self.assertEqual(
-            self.planner_request.call_count, 2
-        )
+        self.assert_reopened(new_client, path, itinerary)
+        self.assertEqual(new_client.get(path).status_code, 200)
+        self.assertEqual(self.planner_request.call_count, 2)
 
 
 if __name__ == "__main__":

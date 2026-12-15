@@ -25,89 +25,44 @@ from web_app.route_review import (
 )
 
 
-class RouteReviewTests(unittest.TestCase):
+def make_stop(place_id, name, *, walk, visit, cost=0):
+    return {
+        "place": {
+            "id": place_id,
+            "name": name,
+            "cost_cents": cost,
+            "visit_minutes": visit,
+        },
+        "walk_minutes": walk,
+    }
 
+
+class RouteReviewTests(unittest.TestCase):
     def setUp(self):
         self.route = {
             "stops": [
-                {
-                    "place": {
-                        "id": "arch",
-                        "name": "Washington Square Arch",
-                        "cost_cents": 0,
-                        "visit_minutes": 10,
-                    },
-                    "walk_minutes": 2,
-                },
-                {
-                    "place": {
-                        "id": "bookstore",
-                        "name": "Three Lives & Company",
-                        "cost_cents": 0,
-                        "visit_minutes": 20,
-                    },
-                    "walk_minutes": 5,
-                },
-                {
-                    "place": {
-                        "id": "coffee",
-                        "name": "Coffee Shop",
-                        "cost_cents": 750,
-                        "visit_minutes": 15,
-                    },
-                    "walk_minutes": 3,
-                },
+                make_stop("arch", "Washington Square Arch", walk=2, visit=10),
+                make_stop("bookstore", "Three Lives & Company", walk=5, visit=20),
+                make_stop("coffee", "Coffee Shop", walk=3, visit=15, cost=750),
             ],
             "total_minutes": 55,
             "total_cost_cents": 750,
         }
 
-    def test_stop_ids_in_order(self):
-        result = get_stop_ids(self.route)
-
+    def test_stop_order(self):
+        self.assertEqual(get_stop_ids(self.route), ["arch", "bookstore", "coffee"])
         self.assertEqual(
-            result,
-            ["arch", "bookstore", "coffee"],
+            get_stop_names(self.route),
+            ["Washington Square Arch", "Three Lives & Company", "Coffee Shop"],
         )
 
-    def test_stop_names_in_order(self):
-        result = get_stop_names(self.route)
-
-        self.assertEqual(
-            result,
-            [
-                "Washington Square Arch",
-                "Three Lives & Company",
-                "Coffee Shop",
-            ],
-        )
-
-    def test_total_walking_time(self):
-        self.assertEqual(
-            calculate_walking_time(self.route), 10
-        )
-
-    def test_total_visit_time(self):
-        self.assertEqual(
-            calculate_visit_time(self.route), 45
-        )
-
-    def test_total_route_time(self):
-        self.assertEqual(
-            calculate_total_time(self.route), 55
-        )
-
-    def test_total_route_cost(self):
-        self.assertEqual(
-            calculate_route_cost(self.route), 750
-        )
-
-    def test_longest_walking_segment(self):
+    def test_route_estimates(self):
+        self.assertEqual(calculate_walking_time(self.route), 10)
+        self.assertEqual(calculate_visit_time(self.route), 45)
+        self.assertEqual(calculate_total_time(self.route), 55)
+        self.assertEqual(calculate_route_cost(self.route), 750)
         self.assertEqual(get_longest_walk(self.route), 5)
-
-    def test_walking_percentage(self):
-        percentage = get_walking_percentage(self.route)
-        self.assertEqual(percentage, 18.2)
+        self.assertEqual(get_walking_percentage(self.route), 18.2)
 
     def test_empty_route_walking_time(self):
         empty = {"stops": []}
@@ -118,90 +73,38 @@ class RouteReviewTests(unittest.TestCase):
         self.assertEqual(get_longest_walk(empty), 0)
         self.assertEqual(get_walking_percentage(empty), 0)
 
-    def test_three_stops_are_allowed(self):
-        self.assertEqual(check_stop_count(self.route), [])
+    def test_stop_count_limits(self):
+        stops = self.route["stops"] + [make_stop("garden", "Garden", walk=3, visit=10)]
+        for count in (3, 4):
+            with self.subTest(count=count):
+                self.assertEqual(check_stop_count({"stops": stops[:count]}), [])
+        for route_stops, message in ((stops[:2], "fewer"), (stops * 2, "more than four")):
+            with self.subTest(count=len(route_stops)):
+                issues = check_stop_count({"stops": route_stops})
+                self.assertIn(message, self.only_issue(issues))
 
-    def test_four_stops_are_allowed(self):
-        extra = {
-            "place": {
-                "id": "garden",
-                "name": "Garden",
-                "cost_cents": 0,
-                "visit_minutes": 10,
-            },
-            "walk_minutes": 3,
-        }
-
-        self.route["stops"].append(extra)
-
-        self.assertEqual(check_stop_count(self.route), [])
-
-    def test_too_few_stops(self):
-        self.route["stops"].pop()
-        issues = check_stop_count(self.route)
-
+    def only_issue(self, issues):
         self.assertEqual(len(issues), 1)
-        self.assertIn("fewer", issues[0])
-
-    def test_too_many_stops(self):
-        self.route["stops"] *= 2
-        issues = check_stop_count(self.route)
-
-        self.assertEqual(len(issues), 1)
-        self.assertIn("more than four", issues[0])
-
-    def test_no_duplicate_stops(self):
-        self.assertEqual(check_repeated_stops(self.route), [])
-
-    def test_duplicate_stop(self):
-        first = deepcopy(self.route["stops"][0])
-        self.route["stops"].append(first)
-
-        issues = check_repeated_stops(self.route)
-
-        self.assertEqual(len(issues), 1)
-        self.assertIn("Washington Square Arch", issues[0])
+        return issues[0]
 
     def test_repeated_stop_reported_once(self):
-        first = deepcopy(self.route["stops"][0])
+        self.assertEqual(check_repeated_stops(self.route), [])
+        stops = self.route["stops"]
+        for copies in (1, 2):
+            with self.subTest(extra_visits=copies):
+                extra = [deepcopy(stops[0]) for _ in range(copies)]
+                issues = check_repeated_stops({"stops": stops + extra})
+                self.assertIn("Washington Square Arch", self.only_issue(issues))
 
-        self.route["stops"].extend([first, first])
+    def test_time_limit(self):
+        self.assertEqual(check_time_limit(self.route, 90), [])
+        self.assertEqual(check_time_limit(self.route, 55), [])
+        self.assertIn("10 minutes", self.only_issue(check_time_limit(self.route, 45)))
 
-        issues = check_repeated_stops(self.route)
-
-        self.assertEqual(len(issues), 1)
-
-    def test_route_within_time_limit(self):
-        self.assertEqual(
-            check_time_limit(self.route, 90), []
-        )
-
-    def test_exact_time_limit(self):
-        self.assertEqual(
-            check_time_limit(self.route, 55), []
-        )
-
-    def test_route_exceeds_time_limit(self):
-        issues = check_time_limit(self.route, 45)
-
-        self.assertEqual(len(issues), 1)
-        self.assertIn("10 minutes", issues[0])
-
-    def test_route_within_budget(self):
-        self.assertEqual(
-            check_budget_limit(self.route, 1500), []
-        )
-
-    def test_exact_budget_limit(self):
-        self.assertEqual(
-            check_budget_limit(self.route, 750), []
-        )
-
-    def test_reduced_budget(self):
-        issues = check_budget_limit(self.route, 500)
-
-        self.assertEqual(len(issues), 1)
-        self.assertIn("$2.50", issues[0])
+    def test_budget_limit(self):
+        self.assertEqual(check_budget_limit(self.route, 1500), [])
+        self.assertEqual(check_budget_limit(self.route, 750), [])
+        self.assertIn("$2.50", self.only_issue(check_budget_limit(self.route, 500)))
 
     def test_zero_budget_with_free_stops(self):
         for stop in self.route["stops"]:
@@ -209,52 +112,25 @@ class RouteReviewTests(unittest.TestCase):
 
         self.assertEqual(check_budget_limit(self.route, 0), [])
 
-    def test_required_bookstore_is_present(self):
-        issues = check_required_stop(
-            self.route,
-            "bookstore",
-        )
+    def test_required_stop(self):
+        self.assertEqual(check_required_stop(self.route, None), [])
+        self.assertEqual(check_required_stop(self.route, "bookstore"), [])
+        issues = check_required_stop(self.route, "garden")
+        self.assertIn("garden", self.only_issue(issues))
 
-        self.assertEqual(issues, [])
-
-    def test_missing_required_stop(self):
-        issues = check_required_stop(
-            self.route,
-            "garden",
-        )
-
-        self.assertEqual(len(issues), 1)
-        self.assertIn("garden", issues[0])
-
-    def test_no_required_stop(self):
-        self.assertEqual(
-            check_required_stop(self.route, None), []
-        )
-
-    def test_correct_reported_totals(self):
-        self.assertEqual(check_route_totals(self.route), [])
-
-    def test_incorrect_reported_time(self):
-        self.route["total_minutes"] = 80
-        issues = check_route_totals(self.route)
-
-        self.assertEqual(len(issues), 1)
-        self.assertIn("time", issues[0])
-
-    def test_incorrect_reported_cost(self):
-        self.route["total_cost_cents"] = 1200
-        issues = check_route_totals(self.route)
-
-        self.assertEqual(len(issues), 1)
-        self.assertIn("cost", issues[0])
-
-    def test_incorrect_time_and_cost(self):
-        self.route["total_minutes"] = 100
-        self.route["total_cost_cents"] = 2000
-
-        issues = check_route_totals(self.route)
-
-        self.assertEqual(len(issues), 2)
+    def test_reported_totals(self):
+        for minutes, cost, expected in (
+            (55, 750, ()),
+            (80, 750, ("time",)),
+            (55, 1200, ("cost",)),
+            (100, 2000, ("time", "cost")),
+        ):
+            with self.subTest(minutes=minutes, cost=cost):
+                route = dict(self.route, total_minutes=minutes, total_cost_cents=cost)
+                issues = check_route_totals(route)
+                self.assertEqual(len(issues), len(expected))
+                for field in expected:
+                    self.assertTrue(any(field in issue for issue in issues), issues)
 
     def test_short_walking_segments(self):
         self.assertEqual(check_long_walks(self.route), [])
@@ -280,30 +156,17 @@ class RouteReviewTests(unittest.TestCase):
 
         self.assertIn("Washington Square Park", warnings[0])
 
-    def test_enough_time_buffer(self):
-        self.assertEqual(check_time_buffer(self.route, 90), [])
-
-    def test_exact_five_minute_buffer(self):
-        self.assertEqual(check_time_buffer(self.route, 60), [])
-
-    def test_small_time_buffer(self):
-        warnings = check_time_buffer(self.route, 57)
-
-        self.assertEqual(len(warnings), 1)
-        self.assertIn("2 minutes", warnings[0])
-
-    def test_no_remaining_time(self):
-        warnings = check_time_buffer(self.route, 55)
-
-        self.assertEqual(len(warnings), 1)
-        self.assertIn("0 minutes", warnings[0])
+    def test_time_buffer(self):
+        for limit in (90, 60):
+            with self.subTest(limit=limit):
+                self.assertEqual(check_time_buffer(self.route, limit), [])
+        for limit, remaining in ((57, 2), (55, 0)):
+            with self.subTest(limit=limit):
+                warning = self.only_issue(check_time_buffer(self.route, limit))
+                self.assertIn(f"{remaining} minutes", warning)
 
     def test_route_summary(self):
-        summary = get_route_summary(
-            self.route,
-            time_limit=90,
-            budget_cents=1500,
-        )
+        summary = get_route_summary(self.route, 90, 1500)
 
         self.assertEqual(summary["stop_count"], 3)
         self.assertEqual(summary["walking_minutes"], 10)
@@ -316,24 +179,14 @@ class RouteReviewTests(unittest.TestCase):
         self.assertEqual(summary["walking_percentage"], 18.2)
 
     def test_valid_demo_route(self):
-        result = review_route(
-            self.route,
-            time_limit=90,
-            budget_cents=1500,
-            locked_place_id="bookstore",
-        )
+        result = review_route(self.route, 90, 1500, locked_place_id="bookstore")
 
         self.assertTrue(result["valid"])
         self.assertEqual(result["issues"], [])
         self.assertEqual(result["warnings"], [])
 
     def test_demo_route_after_budget_reduction(self):
-        result = review_route(
-            self.route,
-            time_limit=90,
-            budget_cents=500,
-            locked_place_id="bookstore",
-        )
+        result = review_route(self.route, 90, 500, locked_place_id="bookstore")
 
         self.assertFalse(result["valid"])
         self.assertEqual(len(result["issues"]), 1)
@@ -348,21 +201,14 @@ class RouteReviewTests(unittest.TestCase):
         self.assertTrue(result["valid"])
         self.assertEqual(len(result["warnings"]), 1)
 
-    def test_negative_time_limit(self):
-        with self.assertRaises(ValueError):
-            review_route(self.route, -10, 1500)
-
-    def test_negative_budget(self):
-        with self.assertRaises(ValueError):
-            review_route(self.route, 90, -100)
+    def test_negative_limits(self):
+        for minutes, budget in ((-10, 1500), (90, -100)):
+            with self.subTest(minutes=minutes, budget=budget):
+                with self.assertRaises(ValueError):
+                    review_route(self.route, minutes, budget)
 
     def test_multiple_route_problems(self):
-        result = review_route(
-            self.route,
-            time_limit=30,
-            budget_cents=100,
-            locked_place_id="missing",
-        )
+        result = review_route(self.route, 30, 100, locked_place_id="missing")
 
         self.assertFalse(result["valid"])
         self.assertEqual(len(result["issues"]), 3)
