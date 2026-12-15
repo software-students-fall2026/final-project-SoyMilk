@@ -120,13 +120,26 @@ function renderComparison(previous, next) {
       " min → " + next.total_minutes + " min",
   ];
 
-  if (!added.length && !removed.length) {
-    const sameOrder = previous.stops.length === next.stops.length &&
-      previous.stops.every(
-        (stop, index) => stop.place.id === next.stops[index].place.id
-      );
+    const previouslyKept = previous.stops.filter(
+    (stop) => nextIds.has(stop.place.id)
+  );
 
-    lines.push("Stop order: " + (sameOrder ? "Unchanged" : "Updated"));
+  if (kept.length >= 2) {
+    const orderChanged = previouslyKept.some(
+      (stop, index) => stop.place.id !== kept[index].place.id
+    );
+
+    lines.push(
+      "Kept stop order: " + (orderChanged ? "Updated" : "Unchanged")
+    );
+
+    if (orderChanged) {
+      const orderedNames = (items) =>
+        items.map((stop) => stop.place.name).join(" → ");
+
+      lines.push("Previous kept order: " + orderedNames(previouslyKept));
+      lines.push("Current kept order: " + orderedNames(kept));
+    }
   }
 
   const required = next.stops.find(
