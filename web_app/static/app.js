@@ -243,6 +243,14 @@ form.addEventListener("submit", async (event) => {
       body: JSON.stringify(payload),
     });
 
+    if (response.status === 422) {
+      status.textContent = payload.locked_place_id
+        ? "No walk can include your must-visit stop with these settings. Try allowing more time, increasing your budget, or clearing the must-visit stop."
+        : "No walk fits your time and budget. Try allowing more time or increasing your budget.";
+      status.scrollIntoView({ block: "nearest" });
+      return;
+    }
+
     const data = await response.json();
 
     if (!response.ok) {
