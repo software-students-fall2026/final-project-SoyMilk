@@ -17,7 +17,7 @@ The script pulls both application images before updating any services. MongoDB d
 
 ## Initialize data on the first deployment
 
-Run the import after the stack is healthy. It loads the [16 curated Washington Square places](../web_app/places.md) bundled in the Web image. The command replaces the place catalog. Run it again only when you intend to update the catalog, such as when upgrading an older demo installation. Saved itineraries keep their original stops and totals.
+Run the import after the stack is healthy. It loads the [curated Washington Square places](../web_app/places.md) bundled in the Web image. The command replaces the place catalog. Run it again only when you intend to update the catalog, such as when upgrading an older demo installation. Saved itineraries keep their original stops and totals.
 
 ```sh
 docker compose --env-file .env.production -f compose.production.yaml \

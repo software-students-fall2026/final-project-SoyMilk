@@ -8,7 +8,7 @@ from mongomock import MongoClient
 from pymongo.errors import ConnectionFailure
 
 from web_app.app import SAMPLE_PLACES, create_app
-from web_app.storage import get_places, replace_places
+from web_app.storage import MAX_CATALOG_PLACES, get_places, replace_places
 
 
 class PlaceCatalogTests(unittest.TestCase):
@@ -21,8 +21,8 @@ class PlaceCatalogTests(unittest.TestCase):
     def test_imports_the_bundled_sample_and_can_rerun_the_import(self):
         self.assertEqual(get_places(self.database), [])
         expected = json.loads(SAMPLE_PLACES.read_text(encoding="utf-8"))
-        self.assertGreaterEqual(len(expected), 15)
-        self.assertLessEqual(len(expected), 20)
+        self.assertGreater(len(expected), 20)
+        self.assertLessEqual(len(expected), MAX_CATALOG_PLACES)
         for _ in range(2):
             result = self.cli.invoke(args=["import-places"])
             self.assertEqual(result.exit_code, 0, result.output)
@@ -30,6 +30,9 @@ class PlaceCatalogTests(unittest.TestCase):
         places = get_places(self.database)
         self.assertEqual(places, expected)
         self.assertIn("bookstore", [place["id"] for place in places])
+        self.assertTrue({"food", "grocery", "convenience", "culture"}.issubset(
+            place["category"] for place in places
+        ))
         self.assertEqual(self.app.test_client().get("/health").json, {"status": "ok"})
 
     def test_custom_import_replaces_the_sample_catalog(self):

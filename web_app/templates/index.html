@@ -46,6 +46,15 @@
           <input type="checkbox" name="interests" value="outdoors">
           Outdoors
         </label>
+        <template id="additional-interests">
+          {% for value, label in [('food', 'Food'), ('grocery', 'Groceries'),
+                                  ('convenience', 'Corner stores'), ('culture', 'Culture')] %}
+            <label>
+              <input type="checkbox" name="interests" value="{{ value }}">
+              {{ label }}
+            </label>
+          {% endfor %}
+        </template>
       </fieldset>
 
       <label for="locked-place">Must-visit stop (optional)</label>

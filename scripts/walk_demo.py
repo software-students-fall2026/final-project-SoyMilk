@@ -7,6 +7,7 @@ from pathlib import Path
 
 from route_planner.planner import Place, plan_route
 from web_app.planner_client import WASHINGTON_SQUARE
+from web_app.storage import MAX_CATALOG_PLACES
 
 
 DEFAULT_CATALOG = (
@@ -25,8 +26,8 @@ def load_catalog(source):
             Path(source).read_text(encoding="utf-8")
         )
 
-    if not isinstance(records, list) or not 3 <= len(records) <= 20:
-        raise ValueError("Expected a catalog of 3 to 20 places.")
+    if not isinstance(records, list) or not 3 <= len(records) <= MAX_CATALOG_PLACES:
+        raise ValueError(f"Expected a catalog of 3 to {MAX_CATALOG_PLACES} places.")
 
     places = []
     names = {}

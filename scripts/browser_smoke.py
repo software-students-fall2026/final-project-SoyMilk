@@ -191,6 +191,61 @@ def verify_trip_and_sharing(browser: Browser, base_url):
     )
 
 
+def verify_retained_stop_order(browser: Browser, base_url):
+    context = browser.new_context()
+    try:
+        page = context.new_page()
+        page.goto(f"{base_url.rstrip('/')}/")
+
+        required_stop = page.get_by_label("Must-visit stop (optional)")
+        expect(required_stop).to_be_enabled()
+        expect(required_stop).to_have_value("")
+
+        page.get_by_label("Available time (minutes)").fill("75")
+        page.get_by_role("checkbox", name="Books", exact=True).check()
+        page.get_by_role("checkbox", name="Coffee", exact=True).check()
+        page.get_by_role("checkbox", name="Outdoors", exact=True).check()
+
+        budget = page.get_by_label("Budget ($)", exact=True)
+        budget.fill(str(UPDATED_BUDGET // 100))
+        original = generate_walk(page, UPDATED_BUDGET)
+
+        budget.fill("0")
+        replanned = generate_walk(page, 0)
+
+        old_ids = stop_ids(original)
+        new_ids = stop_ids(replanned)
+
+        old_kept = [
+            stop for stop in original["stops"]
+            if stop["place"]["id"] in new_ids
+        ]
+        new_kept = [
+            stop for stop in replanned["stops"]
+            if stop["place"]["id"] in old_ids
+        ]
+
+        assert old_ids - new_ids, "The case must remove stops."
+        assert new_ids - old_ids, "The case must add stops."
+        assert [stop["place"]["id"] for stop in old_kept] != [
+            stop["place"]["id"] for stop in new_kept
+        ], "The case must reorder the retained stops."
+
+        details = page.locator("#comparison-details")
+        for text in (
+            "Kept stop order: Updated",
+            "Previous kept order: " + " → ".join(
+                stop["place"]["name"] for stop in old_kept
+            ),
+            "Current kept order: " + " → ".join(
+                stop["place"]["name"] for stop in new_kept
+            ),
+        ):
+            expect(details).to_contain_text(text)
+    finally:
+        context.close()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -202,6 +257,7 @@ def main():
         browser = playwright.chromium.launch()
         try:
             verify_trip_and_sharing(browser, args.base_url)
+            verify_retained_stop_order(browser, args.base_url)
         finally:
             browser.close()
 
