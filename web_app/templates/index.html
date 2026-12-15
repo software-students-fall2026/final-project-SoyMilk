@@ -49,10 +49,11 @@
       </fieldset>
 
       <label for="locked-place">Must-visit stop (optional)</label>
-      <select id="locked-place" name="locked_place_id"
-              aria-describedby="places-status" disabled>
-        <option value="">No required stop</option>
-      </select>
+      <input id="locked-place" type="search" placeholder="Search for a stop"
+             autocomplete="off" role="combobox" aria-autocomplete="list"
+             aria-expanded="false" aria-controls="locked-place-options"
+             aria-describedby="places-status" disabled>
+      <ul id="locked-place-options" role="listbox" aria-label="Matching stops" hidden></ul>
       <p id="places-status" role="status">Loading places…</p>
 
       <button type="submit">Generate walk</button>

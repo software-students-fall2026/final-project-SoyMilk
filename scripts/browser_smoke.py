@@ -96,9 +96,10 @@ def verify_trip_and_sharing(browser: Browser, base_url):
 
     required_stop = page.get_by_label("Must-visit stop (optional)")
     expect(required_stop).to_be_enabled()
-    expect(required_stop.locator('option[value="bookstore"]')).to_have_text(
-        "Three Lives & Company"
-    )
+    required_stop.fill("caffe reg")
+    expect(page.get_by_role("option", name="Caffè Reggio", exact=True)).to_be_visible()
+    required_stop.fill("")
+    expect(page.get_by_role("listbox", name="Matching stops")).to_be_hidden()
     page.get_by_label("Available time (minutes)").fill(str(TIME_LIMIT))
     budget = page.get_by_label("Budget ($)", exact=True)
     budget.fill(str(INITIAL_BUDGET // 100))
@@ -106,14 +107,21 @@ def verify_trip_and_sharing(browser: Browser, base_url):
     page.get_by_role("checkbox", name="Coffee", exact=True).check()
 
     original = generate_walk(page, INITIAL_BUDGET)
+    assert "locked_place_id" not in original
     expect(page.locator("#route-comparison")).to_be_hidden()
     assert BOOKSTORE_ID in stop_ids(original), (
         "The demo route did not include the bookstore."
     )
 
-    required_stop.select_option(BOOKSTORE_ID)
     budget.fill(str(UPDATED_BUDGET // 100))
+    required_stop.fill("three lives")
+    expect(page.get_by_role("option", name="Three Lives & Company", exact=True)).to_be_visible()
+    required_stop.press("ArrowDown")
+    required_stop.press("Enter")
+    expect(required_stop).to_have_value("Three Lives & Company")
+    required_stop.fill("three lives & company")
     replanned = generate_walk(page, UPDATED_BUDGET)
+    assert replanned["locked_place_id"] == BOOKSTORE_ID
     assert BOOKSTORE_ID in stop_ids(replanned), (
         "Replanning dropped the required bookstore."
     )

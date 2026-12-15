@@ -33,8 +33,9 @@ class GenerateItineraryTests(unittest.TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertIn('data-places-url="/api/places"', response.text)
-        self.assertIn('name="locked_place_id"', response.text)
-        self.assertIn('<option value="">No required stop</option>', response.text)
+        self.assertIn('Must-visit stop (optional)', response.text)
+        self.assertIn('role="combobox" aria-autocomplete="list"', response.text)
+        self.assertIn('aria-controls="locked-place-options"', response.text)
 
     def test_post_uses_the_catalog_and_preserves_the_planner_stop_order(self):
         self.seed()

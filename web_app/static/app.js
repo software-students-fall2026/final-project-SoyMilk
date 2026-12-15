@@ -1,6 +1,7 @@
 const form = document.querySelector("#trip-form");
 const button = form.querySelector("button");
 const lockedPlace = document.querySelector("#locked-place");
+const stopOptions = document.querySelector("#locked-place-options");
 const placesStatus = document.querySelector("#places-status");
 const status = document.querySelector("#status");
 const results = document.querySelector("#results");
@@ -18,6 +19,10 @@ let saveToken = null;
 let busy = false;
 let currentPlan = null;
 let currentItinerary = null;
+let placeCatalog = [];
+let matches = [];
+let activeMatch = -1;
+let selectedStop = null;
 
 const routeNotice = document.querySelector("#route-notice");
 
@@ -45,6 +50,87 @@ function resetShare() {
   shareStatus.textContent = "";
 }
 
+function searchableName(value) {
+  return value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase()
+    .replace(/['’]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+}
+
+function closeStopOptions() {
+  activeMatch = -1;
+  stopOptions.hidden = true;
+  lockedPlace.setAttribute("aria-expanded", "false");
+  lockedPlace.removeAttribute("aria-activedescendant");
+}
+
+function renderStopOptions() {
+  closeStopOptions();
+  const query = searchableName(lockedPlace.value);
+  const words = query.split(" ");
+  matches = query && !selectedStop ? placeCatalog
+    .filter((place) => words.every((word) => place.searchName.includes(word)))
+    .sort((left, right) => Number(right.searchName.startsWith(query)) - Number(left.searchName.startsWith(query)))
+    .slice(0, 6) : [];
+
+  stopOptions.replaceChildren(...matches.map((place, index) => {
+    const option = document.createElement("li");
+    option.id = `locked-place-option-${index}`;
+    option.setAttribute("role", "option");
+    option.setAttribute("aria-selected", "false");
+    option.textContent = place.name;
+    option.addEventListener("click", () => chooseStop(place));
+    return option;
+  }));
+  stopOptions.hidden = matches.length === 0;
+  lockedPlace.setAttribute("aria-expanded", String(!stopOptions.hidden));
+  placesStatus.textContent = lockedPlace.value.trim() && !selectedStop && !matches.length
+    ? "No matching stops." : "";
+}
+
+function chooseStop(place) {
+  selectedStop = place;
+  lockedPlace.value = place.name;
+  lockedPlace.removeAttribute("aria-invalid");
+  closeStopOptions();
+  placesStatus.textContent = "";
+}
+
+lockedPlace.addEventListener("input", () => {
+  selectedStop = null;
+  lockedPlace.removeAttribute("aria-invalid");
+  renderStopOptions();
+});
+lockedPlace.addEventListener("focus", renderStopOptions);
+stopOptions.addEventListener("mousedown", (event) => event.preventDefault());
+document.addEventListener("click", (event) => {
+  // Keep the list in place until outside clicks reach their target.
+  if (event.target !== lockedPlace && !stopOptions.contains(event.target)) closeStopOptions();
+});
+
+lockedPlace.addEventListener("keydown", (event) => {
+  if (event.isComposing) return;
+  if (event.key === "Tab") {
+    closeStopOptions();
+  } else if (event.key === "Escape" && !stopOptions.hidden) {
+    event.preventDefault();
+    closeStopOptions();
+  } else if (event.key === "Enter" && activeMatch >= 0) {
+    event.preventDefault();
+    chooseStop(matches[activeMatch]);
+  } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+    if (stopOptions.hidden) renderStopOptions();
+    if (stopOptions.hidden) return;
+    event.preventDefault();
+    stopOptions.children[activeMatch]?.setAttribute("aria-selected", "false");
+    const step = event.key === "ArrowDown" ? 1 : -1;
+    activeMatch = activeMatch < 0 && step < 0 ? matches.length - 1
+      : (activeMatch + step + matches.length) % matches.length;
+    const option = stopOptions.children[activeMatch];
+    option.setAttribute("aria-selected", "true");
+    lockedPlace.setAttribute("aria-activedescendant", option.id);
+    option.scrollIntoView({ block: "nearest" });
+  }
+});
+
 async function loadPlaces() {
   try {
     const response = await fetch(form.dataset.placesUrl);
@@ -53,10 +139,9 @@ async function loadPlaces() {
     }
 
     const { places } = await response.json();
-    lockedPlace.append(...places.map((place) => new Option(place.name, place.id)));
+    placeCatalog = places.map((place) => ({ ...place, searchName: searchableName(place.name) }));
     lockedPlace.disabled = false;
     placesStatus.textContent = "";
-    placesStatus.hidden = true;
   } catch {
     placesStatus.textContent = "Could not load places. Refresh to try again.";
   }
@@ -200,9 +285,19 @@ form.addEventListener("submit", async (event) => {
     preferred_categories: fields.getAll("interests"),
   };
 
-  const lockedPlaceId = fields.get("locked_place_id");
-  if (lockedPlaceId) {
-    payload.locked_place_id = lockedPlaceId;
+  if (!lockedPlace.disabled && lockedPlace.value.trim()) {
+    if (selectedStop?.name !== lockedPlace.value) {
+      const name = searchableName(lockedPlace.value);
+      const exact = placeCatalog.filter((place) => place.searchName === name);
+      if (exact.length !== 1) {
+        lockedPlace.focus();
+        lockedPlace.setAttribute("aria-invalid", "true");
+        placesStatus.textContent = "Choose a matching stop or clear this field.";
+        return;
+      }
+      chooseStop(exact[0]);
+    }
+    payload.locked_place_id = selectedStop.id;
   }
 
   setBusy(true);
