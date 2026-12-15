@@ -25,7 +25,7 @@ Copy [`.env.example`](.env.example) to `.env` once. The example values work for 
 | macOS or Linux | `cp .env.example .env` |
 | Windows PowerShell | `Copy-Item .env.example .env` |
 
-Start all three services and load the [16 Washington Square places](web_app/places.md) into MongoDB.
+Start all three services and load the [48 Washington Square places](web_app/places.md) into MongoDB.
 
 ```sh
 docker compose up --build -d --wait

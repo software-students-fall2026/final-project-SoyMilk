@@ -102,13 +102,13 @@ class CheckPlacesTests(unittest.TestCase):
     def test_catalog_too_small(self):
         self.write_catalog(self.places[:2])
 
-        with self.assertRaisesRegex(ValueError, "3 to 20"):
+        with self.assertRaisesRegex(ValueError, "3 to 48"):
             load_catalog(self.path)
 
     def test_catalog_too_large(self):
-        self.write_catalog(self.places * 6)
+        self.write_catalog([self.places[0]] * 49)
 
-        with self.assertRaisesRegex(ValueError, "3 to 20"):
+        with self.assertRaisesRegex(ValueError, "3 to 48"):
             load_catalog(self.path)
 
     def test_duplicate_ids(self):

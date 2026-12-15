@@ -3,6 +3,8 @@
 import json
 
 CATALOG_ID = "washington-square"
+# Keep this in step with the separate planner service's request limit.
+MAX_CATALOG_PLACES = 48
 MAX_PLACE_BYTES = 1024
 MAX_ESTIMATE = 2**31 - 1
 
@@ -47,8 +49,8 @@ def _place_record(data):
 
 def replace_places(database, records):
     """Validate the full catalog before replacing the previous one in one write."""
-    if not isinstance(records, list) or not 3 <= len(records) <= 20:
-        raise ValueError("The catalog must be a list of 3 to 20 places.")
+    if not isinstance(records, list) or not 3 <= len(records) <= MAX_CATALOG_PLACES:
+        raise ValueError(f"The catalog must be a list of 3 to {MAX_CATALOG_PLACES} places.")
     places = [_place_record(record) for record in records]
     if len({place["id"] for place in places}) != len(places):
         raise ValueError("Place IDs must be unique.")

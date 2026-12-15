@@ -11,7 +11,7 @@ python -m flask --app web_app.app import-places
 Keep the same `SECRET_KEY` for every instance of the web backend so they can accept the same save tokens.
 For local development, run the import and start the web backend from the shell where you set it.
 
-The importer uses the [Washington Square catalog](places.md) by default. Pass a path to import your own JSON file. The file must contain 3–20 places, each with a unique string `id`, a `name`, a `category`, `coordinates` in latitude/longitude order, and nonnegative 32-bit integer `cost_cents` and `visit_minutes`. Keep each place within 1 KiB of JSON so the complete catalog can fit in a planner request. Each successful import replaces the whole catalog for the configured database. Costs and visit times are estimates.
+The importer uses the [Washington Square catalog](places.md) by default. Pass a path to import your own JSON file. The file must contain 3–48 places, each with a unique string `id`, a `name`, a `category`, `coordinates` in latitude/longitude order, and nonnegative 32-bit integer `cost_cents` and `visit_minutes`. Keep each place within 1 KiB of JSON so the complete catalog can fit in a planner request. Each successful import replaces the whole catalog for the configured database. Costs and visit times are estimates.
 
 Set `MONGO_URI` and `MONGO_DB` to override `mongodb://127.0.0.1:27017` and `soymilk`.
 
