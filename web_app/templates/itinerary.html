@@ -31,10 +31,10 @@
       {% include "_walk_map.html" %}
       <ol id="stops">
         {% for stop in itinerary.stops %}
-          {% set origin = start if loop.first else loop.previtem.place.coordinates %}
+          {% set origin = start.directions_origin if loop.first else loop.previtem.place.coordinates | join(',') %}
           {% set directions = {
             'api': '1',
-            'origin': origin | join(','),
+            'origin': origin,
             'destination': stop.place.coordinates | join(','),
             'travelmode': 'walking'
           } %}

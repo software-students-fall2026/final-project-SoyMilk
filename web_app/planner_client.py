@@ -3,6 +3,11 @@
 import requests
 
 WASHINGTON_SQUARE = [40.7308, -73.9973]
+BOBST_LIBRARY = {
+    "name": "Bobst Library",
+    "coordinates": [40.72943, -73.99722],
+    "directions_origin": "Bobst Library, 70 Washington Square South, New York, NY 10012",
+}
 
 
 class PlannerUnavailable(Exception):
@@ -19,7 +24,7 @@ def request_itinerary(planner_url, places, options):
     places_by_id = {place["id"]: place for place in places}
     categories = {place["category"] for place in places}
     payload = {
-        "start": WASHINGTON_SQUARE,
+        "start": BOBST_LIBRARY["coordinates"],
         **options,
         "preferred_categories": sorted(categories.intersection(options["preferred_categories"])),
         "places": [
@@ -55,6 +60,7 @@ def request_itinerary(planner_url, places, options):
         if locked_place_id is not None and locked_place_id not in stop_ids:
             raise ValueError("Planner stops must include the required place.")
         return {
+            "start": BOBST_LIBRARY,
             "stops": stops,
             "total_minutes": _estimate(result["total_minutes"]),
             "total_cost_cents": _estimate(result["total_cost_cents"]),

@@ -11,7 +11,12 @@ from itsdangerous import BadData, URLSafeTimedSerializer
 from pymongo import MongoClient
 from pymongo.errors import PyMongoError
 
-from web_app.planner_client import WASHINGTON_SQUARE, PlannerUnavailable, request_itinerary
+from web_app.planner_client import (
+    BOBST_LIBRARY,
+    WASHINGTON_SQUARE,
+    PlannerUnavailable,
+    request_itinerary,
+)
 from web_app.storage import get_itinerary, get_places, replace_places, save_itinerary
 
 SAMPLE_PLACES = Path(__file__).with_name("sample_places.json")
@@ -22,6 +27,11 @@ PLAN_FIELDS = {
     "locked_place_id",
 }
 SAVE_TOKEN_MAX_AGE = 60 * 60
+LEGACY_START = {
+    "name": "Washington Square Park",
+    "coordinates": WASHINGTON_SQUARE,
+    "directions_origin": ",".join(map(str, WASHINGTON_SQUARE)),
+}
 
 
 def read_plan_options(data):
@@ -74,7 +84,7 @@ def create_app(config=None, database=None):
         database = client[app.config["MONGO_DB"]]
     @app.get("/")
     def index():
-        return render_template("index.html", start=WASHINGTON_SQUARE)
+        return render_template("index.html", start=BOBST_LIBRARY)
     @app.get("/health")
     def health():
         return {"status": "ok"}
@@ -85,7 +95,7 @@ def create_app(config=None, database=None):
         if not places:
             return {"error": "The place catalog has not been imported."}, 503
         return {
-            "start": WASHINGTON_SQUARE,
+            "start": BOBST_LIBRARY["coordinates"],
             "places": places,
             "categories": sorted({place["category"] for place in places}),
         }
@@ -158,7 +168,9 @@ def create_app(config=None, database=None):
         itinerary = get_itinerary(database, str(share_id))
         if itinerary is None:
             abort(404)
-        return render_template("itinerary.html", itinerary=itinerary, start=WASHINGTON_SQUARE)
+        return render_template(
+            "itinerary.html", itinerary=itinerary, start=itinerary.get("start", LEGACY_START)
+        )
 
     @app.cli.command("import-places")
     @click.argument("source", type=click.File("r", encoding="utf-8"), default=str(SAMPLE_PLACES))

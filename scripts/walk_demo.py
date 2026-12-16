@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 from route_planner.planner import Place, plan_route
-from web_app.planner_client import WASHINGTON_SQUARE
+from web_app.planner_client import BOBST_LIBRARY
 from web_app.storage import MAX_CATALOG_PLACES
 
 
@@ -107,7 +107,7 @@ def print_catalog_overview(places):
 
 def print_stop_details(route, names, locked=None):
     """Display the stops in their planned visiting order."""
-    print("\nStarting point: Washington Square Park")
+    print(f"\nStarting point: {BOBST_LIBRARY['name']}")
 
     elapsed = 0
 
@@ -176,7 +176,7 @@ def run_scenario(
 
     route = plan_route(
         places,
-        start=tuple(WASHINGTON_SQUARE),
+        start=tuple(BOBST_LIBRARY["coordinates"]),
         time_limit_minutes=minutes,
         budget_cents=budget,
         preferred_categories=interests,

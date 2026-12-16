@@ -1,7 +1,7 @@
 <figure id="walk-overview" hidden>
   <button id="fit-route" type="button" aria-controls="walk-map">Fit route</button>
   <div id="walk-map" role="region" aria-label="Map of your walk"
-       data-start='{{ start | tojson }}'></div>
-  <figcaption>Start at Washington Square Park. Lines show stop order only.</figcaption>
+       data-start='{{ start.coordinates | tojson }}'></div>
+  <figcaption>Start at {{ start.name }}. Lines show stop order only.</figcaption>
 </figure>
 <script type="module" src="{{ url_for('static', filename='walk-map.js') }}"></script>

@@ -258,7 +258,7 @@ function renderItinerary(itinerary) {
 
   stops.replaceChildren();
 
-  let origin = JSON.parse(form.dataset.start).join(",");
+  let origin = form.dataset.directionsOrigin;
   for (const stop of itinerary.stops) {
     const item = document.createElement("li");
     const title = document.createElement("h3");
