@@ -1,7 +1,13 @@
 :root {
-  --accent: #245b43;
-  --muted-text: #4d6256;
-  --divider: #d8e0d6;
+  --accent: #57068c;
+  --accent-hover: #330662;
+  --accent-soft: #f1e9f6;
+  --accent-pressed: #e4d5ef;
+  --page-background: #f7f4fa;
+  --text: #281d32;
+  --muted-text: #62566d;
+  --divider: #e1d6e9;
+  --field-border: #83718f;
 }
 
 * {
@@ -10,8 +16,8 @@
 
 body {
   margin: 0;
-  background: #f1f3ed;
-  color: #20342b;
+  background: var(--page-background);
+  color: var(--text);
   font-family: system-ui, sans-serif;
   line-height: 1.5;
 }
@@ -33,6 +39,7 @@ header p {
 
 h1 {
   margin: 8px 0;
+  color: var(--accent);
   font-size: clamp(2rem, 5vw, 2.75rem);
   line-height: 1.12;
   letter-spacing: -0.035em;
@@ -60,7 +67,7 @@ button {
   min-height: 44px;
   padding: 10px 12px;
   font: inherit;
-  border: 1px solid #7b8a80;
+  border: 1px solid var(--field-border);
   border-radius: 8px;
 }
 
@@ -86,7 +93,7 @@ input[type="number"],
 
 #locked-place-options li:hover,
 #locked-place-options [aria-selected="true"] {
-  background: #e8efe7;
+  background: var(--accent-soft);
 }
 
 #locked-place[aria-invalid="true"] {
@@ -105,7 +112,7 @@ input[type="number"],
 
 fieldset {
   margin: 0 0 20px;
-  background: #f7f9f5;
+  background: var(--page-background);
   border: 1px solid var(--divider);
   border-radius: 8px;
 }
@@ -136,13 +143,14 @@ input[type="checkbox"] {
 
 button {
   background: var(--accent);
+  border-color: var(--accent);
   color: white;
   font-weight: 600;
   cursor: pointer;
 }
 
 button:hover:not(:disabled) {
-  background: #194832;
+  background: var(--accent-hover);
 }
 
 button:disabled {
@@ -150,8 +158,11 @@ button:disabled {
   cursor: wait;
 }
 
-#share-link {
+a {
   color: var(--accent);
+}
+
+#share-link {
   overflow-wrap: anywhere;
 }
 
@@ -201,23 +212,24 @@ button:disabled {
   width: auto;
   margin: 0 0 8px auto;
   background: white;
-  color: #245b43;
+  border-color: var(--field-border);
+  color: var(--accent);
   font-weight: 600;
 }
 
 #fit-route:hover {
-  background: #e8efe7;
+  background: var(--accent-soft);
 }
 
 #fit-route:active {
-  background: #cbd8ce;
+  background: var(--accent-pressed);
 }
 
 #walk-map {
   height: clamp(300px, 44vh, 400px);
   border-radius: 12px;
-  border: 1px solid #cbd8ce;
-  background: #e8efe7;
+  border: 1px solid var(--divider);
+  background: var(--accent-soft);
 }
 
 #walk-map .leaflet-tile-pane {
@@ -227,7 +239,7 @@ button:disabled {
 #walk-overview figcaption {
   margin-top: 6px;
   font-size: 0.875rem;
-  color: #476151;
+  color: var(--muted-text);
 }
 
 #walk-map .walk-pin {
@@ -235,10 +247,10 @@ button:disabled {
   place-items: center;
   border: 2px solid white;
   border-radius: 50%;
-  background: #245b43;
+  background: var(--accent);
   color: white;
   font: bold 14px system-ui, sans-serif;
-  box-shadow: 0 1px 5px #16362766;
+  box-shadow: 0 1px 5px #281d3266;
 }
 
 #walk-map .walk-pin.must-visit {
@@ -268,7 +280,7 @@ button:disabled {
   min-height: 44px;
   padding: 10px 12px;
   font: inherit;
-  border: 1px solid #7b8a80;
+  border: 1px solid var(--field-border);
   border-radius: 8px;
 }
 
@@ -281,10 +293,8 @@ button:disabled {
   margin-top: 12px;
 }
 
-#open-share:focus-visible,
-.walking-directions:focus-visible,
+a:focus-visible,
 input:focus-visible,
-#download-walk:focus-visible,
 button:focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 3px;
@@ -292,9 +302,9 @@ button:focus-visible {
 #route-comparison {
   margin: 16px 0;
   padding: 12px 16px;
-  border-left: 4px solid #245b43;
+  border: 1px solid var(--divider);
   border-radius: 8px;
-  background: #f0f6f1;
+  background: var(--accent-soft);
 }
 
 #route-comparison h3 {
