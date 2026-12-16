@@ -54,7 +54,7 @@ form > label {
 }
 
 input[type="number"],
-select,
+#locked-place,
 button {
   width: 100%;
   min-height: 44px;
@@ -65,13 +65,42 @@ button {
 }
 
 input[type="number"],
-select {
+#locked-place {
   margin-bottom: 16px;
+}
+
+#locked-place-options {
+  margin: -8px 0 16px;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--divider);
+  border-radius: 8px;
+}
+
+#locked-place-options li {
+  min-height: 44px;
+  padding: 10px 12px;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+#locked-place-options li:hover,
+#locked-place-options [aria-selected="true"] {
+  background: #e8efe7;
+}
+
+#locked-place[aria-invalid="true"] {
+  border-color: #92370a;
 }
 
 #places-status {
   margin: -8px 0 16px;
+  color: var(--muted-text);
   font-size: 0.875rem;
+}
+
+#places-status:empty {
+  margin: 0;
 }
 
 fieldset {
@@ -255,7 +284,6 @@ button:disabled {
 #open-share:focus-visible,
 .walking-directions:focus-visible,
 input:focus-visible,
-select:focus-visible,
 #download-walk:focus-visible,
 button:focus-visible {
   outline: 3px solid var(--accent);
