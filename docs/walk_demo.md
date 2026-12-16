@@ -71,19 +71,19 @@ The updated itinerary costs an estimated $9 less and takes 6 minutes longer.
 
 The user has 60 minutes and a $0 budget.
 
-The generated route includes Washington Square Arch,
-Washington Square Fountain, Garibaldi Monument and
+The generated route starts at Bobst Library and includes Washington Square Fountain,
+Washington Square Arch, Garibaldi Monument and
 the exterior of Judson Memorial Church.
 
-The observed itinerary takes 32 minutes, including
-5 minutes of walking and 27 minutes of visits.
+The observed itinerary takes 33 minutes, including
+6 minutes of walking and 27 minutes of visits.
 
 ## Scenario 4 - Short walk between classes
 
 The user has 35 minutes and wants a free outdoor walk.
 
-The generated route takes 32 minutes and leaves
-a three-minute buffer.
+The generated route takes 33 minutes and leaves
+a two-minute buffer.
 
 Additional time may be needed for street crossings
 and unexpected delays.

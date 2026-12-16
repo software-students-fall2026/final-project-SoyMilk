@@ -96,6 +96,20 @@ class ShareItineraryTests(unittest.TestCase):
         self.assertEqual(exported, {"itinerary": generated["itinerary"]})
         self.assertEqual(exported, self.client.get("/api" + path).json)
 
+    def test_legacy_saved_walk_keeps_the_park_start(self):
+        itinerary = self.generate()["itinerary"]
+        share_id = str(uuid4())
+        self.database.itineraries.insert_one({"_id": share_id, "itinerary": itinerary})
+
+        path = f"/itineraries/{share_id}"
+        page = self.client.get(path)
+
+        self.assertEqual(page.status_code, 200)
+        self.assertIn("data-start='[40.7308, -73.9973]'", page.text)
+        self.assertIn("Start at Washington Square Park.", page.text)
+        self.assertIn("origin=40.7308%2C-73.9973", page.text)
+        self.assertEqual(self.client.get("/api" + path).json, {"itinerary": itinerary})
+
     def test_repeating_a_save_returns_the_same_share_link(self):
         token = self.generate()["save_token"]
         first = self.client.post(SAVE_URL, json={"save_token": token})

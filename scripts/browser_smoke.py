@@ -7,7 +7,7 @@ from urllib.parse import parse_qs, urlsplit
 from playwright.sync_api import Browser, Page, expect, sync_playwright
 
 BOOKSTORE_ID = "bookstore"
-START_COORDINATES = "40.7308,-73.9973"
+START_ORIGIN = "Bobst Library, 70 Washington Square South, New York, NY 10012"
 TIME_LIMIT = 90
 INITIAL_BUDGET = 1500
 UPDATED_BUDGET = 500
@@ -35,7 +35,13 @@ def expect_visible_itinerary(page: Page, itinerary):
         ]
     )
 
-    origin = START_COORDINATES
+    start = itinerary["start"]
+    assert start["name"] == "Bobst Library"
+    assert start["coordinates"] == [40.72943, -73.99722]
+    expect(page.locator("#walk-map")).to_have_attribute("data-start", json.dumps(start["coordinates"]))
+    expect(page.locator("#walk-overview figcaption")).to_contain_text("Start at Bobst Library.")
+
+    origin = START_ORIGIN
     for index, stop in enumerate(itinerary["stops"]):
         place = stop["place"]
         destination = ",".join(str(coordinate) for coordinate in place["coordinates"])
@@ -207,11 +213,11 @@ def verify_retained_stop_order(browser: Browser, base_url):
         page.get_by_role("checkbox", name="Outdoors", exact=True).check()
 
         budget = page.get_by_label("Budget ($)", exact=True)
-        budget.fill(str(UPDATED_BUDGET // 100))
-        original = generate_walk(page, UPDATED_BUDGET)
+        budget.fill("6")
+        original = generate_walk(page, 600)
 
-        budget.fill("0")
-        replanned = generate_walk(page, 0)
+        budget.fill("4")
+        replanned = generate_walk(page, 400)
 
         old_ids = stop_ids(original)
         new_ids = stop_ids(replanned)

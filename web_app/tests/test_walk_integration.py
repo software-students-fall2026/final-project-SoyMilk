@@ -193,7 +193,8 @@ class WalkIntegrationTests(unittest.TestCase):
 
         page = self.client.get(saved["share_path"])
         self.assertEqual(page.status_code, 200)
-        self.assertIn("data-start='[40.7308, -73.9973]'", page.text)
+        self.assertIn("data-start='[40.72943, -73.99722]'", page.text)
+        self.assertIn("Start at Bobst Library.", page.text)
         self.assertIn("/static/walk-map.js", page.text)
         markers = page.text.split("<li data-coordinates=")[1:]
         self.assertEqual(len(markers), len(itinerary["stops"]))

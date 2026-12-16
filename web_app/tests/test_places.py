@@ -108,7 +108,7 @@ class PlaceListTests(unittest.TestCase):
         self.assertEqual(
             response.get_json(),
             {
-                "start": [40.7308, -73.9973],
+                "start": [40.72943, -73.99722],
                 "places": self.catalog,
                 "categories": ["books", "park"],
             },

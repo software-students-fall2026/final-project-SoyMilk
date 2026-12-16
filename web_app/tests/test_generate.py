@@ -63,7 +63,7 @@ class GenerateItineraryTests(unittest.TestCase):
         post.assert_called_once_with(
             "http://planner:5001/plan",
             json={
-                "start": [40.7308, -73.9973],
+                "start": [40.72943, -73.99722],
                 **self.options,
                 "places": [
                     {key: value for key, value in place.items() if key != "name"}

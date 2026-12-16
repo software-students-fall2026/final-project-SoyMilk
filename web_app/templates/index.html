@@ -13,11 +13,11 @@
     <header>
       <p>Team Soymilk</p>
       <h1>Washington Square City Walk</h1>
-      <p>Plan a short walk around the park.</p>
+      <p>Plan a short walk starting at {{ start.name }}.</p>
     </header>
 
     <form id="trip-form"
-          data-start='{{ start | tojson }}'
+          data-directions-origin="{{ start.directions_origin }}"
           data-generate-url="{{ url_for('generate_itinerary') }}"
           data-places-url="{{ url_for('list_places') }}">
       <label for="minutes">Available time (minutes)</label>
