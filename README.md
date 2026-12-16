@@ -5,13 +5,15 @@
 [![Compose smoke test](https://github.com/software-students-fall2026/final-project-SoyMilk/actions/workflows/compose-smoke-test.yml/badge.svg?branch=main)](https://github.com/software-students-fall2026/final-project-SoyMilk/actions/workflows/compose-smoke-test.yml)
 [![Deploy to Northflank](https://github.com/software-students-fall2026/final-project-SoyMilk/actions/workflows/deploy-northflank.yml/badge.svg?branch=main)](https://github.com/software-students-fall2026/final-project-SoyMilk/actions/workflows/deploy-northflank.yml)
 
-Plan a walk from Washington Square Park that fits your schedule and budget. Pick your interests and the planner suggests three or four stops, with estimated walking times, visit lengths, and costs. Keep one must-visit stop when you change your budget, then save the walk and share a link to the itinerary.
+Plan a walk from **Bobst Library** (70 Washington Square South) that fits your schedule and budget. The planner recommends three or four stops from [48 places around Washington Square](web_app/places.md), with estimated walking times, visit lengths, and costs. You can search for an optional must-visit stop, compare routes after changing your plans, and save a walk to share it.
+
+[Open the live demo on Northflank](https://web--soymilk-web--xgs59jqgk628.code.run) · [View an example saved walk](https://web--soymilk-web--xgs59jqgk628.code.run/itineraries/33363c94-a5ae-406f-95b0-7a1009f1781d)
 
 **Team Soymilk** · [Ali](https://github.com/AliG119) · [Sirius](https://github.com/S1rius-Yang) · [Yvonne](https://github.com/Lyvoj) · [Yuyang](https://github.com/Yuyang-Ding1102) · [Zihan](https://github.com/Vent1Zzz)
 
 ## Run locally
 
-Install Git and Docker with the Compose plugin. Start Docker, then clone the repository and run the remaining commands from its root.
+Install Git and Docker Compose v2. Start Docker, then clone the repository and run the remaining commands from its root.
 
 ```sh
 git clone https://github.com/software-students-fall2026/final-project-SoyMilk.git
@@ -26,26 +28,29 @@ Copy [`.env.example`](.env.example) to `.env` once. The example values work for 
 | Windows Command Prompt | `copy .env.example .env` |
 | Windows PowerShell | `Copy-Item .env.example .env` |
 
-Start all three services and load the [48 Washington Square places](web_app/places.md) into MongoDB.
+Start the Web app, planner, and MongoDB. On first setup, import the bundled catalog into MongoDB.
 
 ```sh
 docker compose up --build -d --wait
 docker compose exec -T web flask --app web_app.app import-places
 ```
 
-The import replaces the place catalog. On later starts, run only the first command to keep your existing catalog. Stop the services with `docker compose down`. The MongoDB volume keeps the places and saved walks.
+The import should print `Imported 48 places.` Open [the local planner](http://127.0.0.1:8080) to try a walk. If port `8080` is busy, set `WEB_PORT` in `.env` before starting Compose and use that port in the browser URL.
+
+Use `docker compose down` to stop the stack. The MongoDB volume keeps the catalog and saved walks. To start again, run `docker compose up --build -d --wait`. Rerun the import when you want to replace the existing catalog with the bundled one.
 
 ### Try a walk
 
 1. Open [the trip planner](http://127.0.0.1:8080). Use **90 minutes**, **$15**, **Books**, and **Coffee**, then choose **Generate walk**.
-2. Review the numbered map markers and ordered stops. Use **Fit route** to bring the whole walk into view, or open **Walking directions** for an individual leg.
-3. Select **Three Lives & Company** as the must-visit stop, lower the budget to **$5**, and generate again.
+2. Check that the map starts at **Bobst Library**. Use **Fit route** to bring the whole walk into view, or open **Walking directions** for an individual leg.
+3. Type `three lives` into the optional must-visit field and select **Three Lives & Company**. Lower the budget to **$5** and generate again.
 4. Review the comparison panel for added, removed, and retained stops, estimated costs, and total time. With the bundled catalog, the estimated cost drops from **$13** to **$4** while keeping the bookstore.
 5. Choose **Save walk**, then **Open saved walk**. Open the link in another browser to verify the same stop order, time, and cost. A local link works on the computer running the app.
 6. Use **Download JSON** to export the displayed itinerary.
-7. To check failure recovery, request **1 minute** and **$0**. The app should display an error while keeping the previous successful walk and share link available.
+7. To check failure recovery, request **1 minute** and **$0**. The app suggests how to adjust the request and keeps your inputs, previous walk, and share link available.
 
 See [more demo scenarios and expected results](docs/walk_demo.md), including free walks, short breaks, and requests with no feasible route.
+
 ## Services and configuration
 
 | Service | Responsibility | Docker Hub |
@@ -104,7 +109,7 @@ Keep the same signing key and database across releases.
 
 Before enabling public deployment verification:
 
-1. Import the starter catalog in the Web service environment:
+1. Import the 48-place catalog from the `soymilk-web` container shell:
 
    ```sh
    flask --app web_app.app import-places
@@ -113,7 +118,7 @@ Before enabling public deployment verification:
 2. Generate and save a demo walk containing Three Lives & Company.
 3. Set `NORTHFLANK_SMOKE_SHARE_PATH` to its saved `/itineraries/<uuid>` path.
 
-The deployment script updates existing application services. Initial service creation, runtime configuration, and data initialization are deployment prerequisites.
+The deployment script updates the existing Web and Planner services. Run the import again when shipping an updated catalog. It replaces the catalog and preserves existing saved itineraries.
 
 ### GitHub Actions configuration
 
@@ -145,5 +150,3 @@ The workflow also supports manual execution from **Actions → Deploy to Northfl
 ### DigitalOcean deployment files
 
 The [manual DigitalOcean guide](docs/digitalocean-deploy.md), [production Compose configuration](compose.production.yaml), and [deployment shell script](scripts/deploy.sh) remain available.
-
-The current automated release workflow uses Northflank.
