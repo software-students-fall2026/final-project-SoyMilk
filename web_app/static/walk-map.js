@@ -27,6 +27,7 @@ async function setupMap() {
   ]);
 
   overview.hidden = false;
+  const accent = getComputedStyle(container).getPropertyValue("--accent").trim();
   const map = L.map(container, { scrollWheelZoom: false, zoomSnap: 0.25 });
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom: 19,
@@ -36,7 +37,7 @@ async function setupMap() {
   L.circleMarker(start, {
     color: "white",
     weight: 3,
-    fillColor: "#245b43",
+    fillColor: accent,
     fillOpacity: 1,
     radius: 7,
   }).bindTooltip("Start", { permanent: true, direction: "right", offset: [12, 0] }).addTo(map);
@@ -70,7 +71,7 @@ async function setupMap() {
     route.clearLayers();
     map.invalidateSize();
     fitRoute();
-    L.polyline(path, { color: "#245b43", weight: 4, dashArray: "6 8" }).addTo(route);
+    L.polyline(path, { color: accent, weight: 4, dashArray: "6 8" }).addTo(route);
 
     for (const [index, item] of items.entries()) {
       const required = item.classList.contains("must-visit");
